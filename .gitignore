@@ -1,0 +1,6 @@
+target/
+**/test_snapshots/
+.soroban/
+.stellar/
+node_modules/
+.env
