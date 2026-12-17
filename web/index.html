@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ElevAsset · machines that pay off their own loans</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo">⚡</span>
+      <div>
+        <h1>ElevAsset</h1>
+        <p class="tagline">Machines that pay off their own loans. Miss a payment and the fares go to the lender, automatically.</p>
+      </div>
+    </div>
+    <div class="wallet">
+      <span id="net" class="pill">Stellar testnet</span>
+      <button id="connect">Connect Varial</button>
+    </div>
+  </header>
+
+  <nav>
+    <button class="tab active" data-tab="sim">🚕 Taxi simulator</button>
+    <button class="tab" data-tab="lend">🏦 Lend</button>
+    <button class="tab" data-tab="owner">🔑 My taxi</button>
+    <button class="tab" data-tab="judges">⚖️ For judges</button>
+  </nav>
+
+  <main>
+    <section class="machine-pick">
+      <label>Machine #
+        <input id="machine" type="number" min="0" value="0" />
+      </label>
+      <button id="refresh" class="ghost">Refresh</button>
+      <span id="updated" class="muted"></span>
+    </section>
+
+    <!-- shared live card -->
+    <section id="card" class="card">
+      <div class="row">
+        <div>
+          <div class="muted">Loan state</div>
+          <div id="badge" class="badge">…</div>
+        </div>
+        <div>
+          <div class="muted">Who controls the machine</div>
+          <div id="controller" class="mono">…</div>
+        </div>
+        <div>
+          <div class="muted" id="countdown-label">Next deadline</div>
+          <div id="countdown" class="big">…</div>
+        </div>
+      </div>
+      <div class="progress"><div id="bar"></div></div>
+      <div class="row small">
+        <span>Repaid <b id="repaid">…</b> / <b id="total">…</b> USDC</span>
+        <span>Arrears <b id="arrears">…</b> USDC</span>
+        <span>Installment <b id="installment">…</b> every <b id="period">…</b></span>
+        <span>Lender share <b id="share">…</b></span>
+      </div>
+    </section>
+
+    <section id="tab-sim" class="panel">
+      <h2>Pay a ride</h2>
+      <p class="muted">You are the rider. The contract splits your fare between the lender and the taxi owner, according to the loan state above.</p>
+      <div class="form-row">
+        <label>Fare (USDC) <input id="fare" type="number" step="0.01" min="0.01" value="0.4" /></label>
+        <button id="pay">Pay ride</button>
+      </div>
+      <div id="preview" class="split"></div>
+    </section>
+
+    <section id="tab-lend" class="panel hidden">
+      <h2>Finance a machine</h2>
+      <p class="muted">You are the lender. The principal goes straight to the owner. Nothing stays in the contract, and there is no admin key.</p>
+      <div class="grid">
+        <label>Owner address (G…) <input id="l-borrower" placeholder="G…" /></label>
+        <label>Principal (USDC) <input id="l-principal" type="number" step="0.01" value="2" /></label>
+        <label>Total to repay (USDC) <input id="l-total" type="number" step="0.01" value="2.2" /></label>
+        <label>Installment (USDC) <input id="l-installment" type="number" step="0.01" value="0.2" /></label>
+        <label>Period (minutes) <input id="l-period" type="number" value="5" /></label>
+        <label>Grace (minutes) <input id="l-grace" type="number" value="3" /></label>
+        <label>Lender share of fares (%) <input id="l-share" type="number" value="30" /></label>
+      </div>
+      <button id="lend">Create loan</button>
+      <p class="muted small">Demo settings use minutes. A real loan would use days.</p>
+    </section>
+
+    <section id="tab-owner" class="panel hidden">
+      <h2>My taxi</h2>
+      <p class="muted">You are the owner. Fares repay the loan automatically; you can also pay an installment yourself to get the machine back.</p>
+      <div class="form-row">
+        <label>Amount (USDC) <input id="r-amount" type="number" step="0.01" value="0.2" /></label>
+        <button id="repay">Repay</button>
+      </div>
+    </section>
+
+    <section id="tab-judges" class="panel hidden">
+      <h2>For judges: 5 minutes</h2>
+      <ol>
+        <li>Install <b>Varial</b> (ex-Freighter), switch it to <b>Testnet</b>, fund the account with Friendbot and get testnet USDC at <a href="https://faucet.circle.com" target="_blank">faucet.circle.com</a>.</li>
+        <li><b>Lend</b> tab: finance a machine for a second account (owner). Note the machine number shown.</li>
+        <li><b>Taxi simulator</b>: pay a ride. The badge is <span class="badge s0 inline">Current</span>: 30% goes to the lender.</li>
+        <li>Wait period + grace (8 min with demo settings) without repaying: the badge turns <span class="badge s2 inline">Seized</span> and control switches to the lender, <b>with no transaction</b>.</li>
+        <li>Pay another ride: the arrears go to the lender first, then the badge goes back to <span class="badge s0 inline">Current</span>.</li>
+      </ol>
+      <p>Already played on testnet: machine #0 (see the README for every transaction).</p>
+      <p>Contract: <a id="contract-link" target="_blank" class="mono"></a></p>
+      <p class="muted small">Simulated: the vehicle and its riders. Real: the loan, the fares, the split and the seizure (Soroban, testnet USDC).</p>
+    </section>
+
+    <section id="log" class="log"></section>
+  </main>
+
+  <footer class="muted small">
+    Open source (MIT) · <a href="https://github.com/GTANDAVA/elevasset" target="_blank">GitHub</a> · Stellar testnet only
+  </footer>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

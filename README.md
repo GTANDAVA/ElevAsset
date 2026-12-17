@@ -35,6 +35,14 @@ Loan of 2 USDC, 2.2 to repay, 0.2 every 5 min, 3 min grace, 30% of fares to the 
 
 WASM hash: `58ac3699d0e56270f865fabcb18c37c497327639d8077704b8583dbf07178b77`
 
+## How to run the web app
+```bash
+cd web
+npm install
+npm run dev
+```
+Open http://localhost:5180, connect **Varial** (ex-Freighter) on **Testnet**. Tabs: Taxi simulator, Lend, My taxi, For judges.
+
 ## How to run the tests
 ```bash
 cargo test
@@ -44,7 +52,9 @@ cargo test
 - [x] `machine_loan` contract: create_loan, pay_ride, repay, status, arrears, controller, preview_ride (15 tests)
 - [x] Testnet deployment (contract ID + tx links)
 - [x] Demo loan and real rides on testnet (seizure and recovery, see above)
-- [ ] Web app: Lend, My taxi, Taxi simulator, For judges
+- [x] Web app: Taxi simulator, Lend, My taxi, For judges (Varial)
+- [ ] Passkey sign-in
+- [ ] Live link
 - [ ] "How to run" for judges
 
 ## Built with AI assistance
