@@ -114,7 +114,8 @@ $("connect").onclick = async () => {
   const n = await getNetwork();
   if (n.networkPassphrase !== PASSPHRASE) { log("Switch Varial to <b>Testnet</b>, then connect again.", "err"); return; }
   me = r.address;
-  $("connect").textContent = short(me);
+  $("connect").querySelector("span").textContent = short(me);
+  $("connect").classList.add("on");
   log(`Connected as <span class="mono">${me}</span>`, "ok");
   refresh();
 };
@@ -147,8 +148,10 @@ async function refresh() {
     loan = l; status = Number(s);
     const st = STATUS[status];
     $("badge").className = `badge ${st.css}`;
-    $("badge").textContent = st.label;
-    $("badge").title = st.help;
+    $("badge").textContent = st.label.toUpperCase();
+    $("badge-help").textContent = st.help;
+    $("card").classList.remove("m-s0", "m-s1", "m-s2", "m-s3");
+    $("card").classList.add(`m-${st.css}`);
     const who = c === l.lender ? "Lender" : "Owner";
     $("controller").innerHTML = `<b>${who}</b> · ${short(c)}${me && c === me ? " (you)" : ""}`;
     $("repaid").textContent = usdc(l.repaid);
@@ -163,7 +166,7 @@ async function refresh() {
     preview();
   } catch (e) {
     loan = null; status = null;
-    $("badge").className = "badge"; $("badge").textContent = "—";
+    $("badge").className = "badge"; $("badge").textContent = "—"; $("badge-help").textContent = "";
     $("updated").textContent = explain(e);
   }
 }
@@ -173,9 +176,17 @@ async function preview() {
   if (!loan || !(Number(fare) > 0)) { $("preview").innerHTML = ""; return; }
   try {
     const p = await view("preview_ride", u32(machineId()), i128(toUnits(fare)));
+    const l = Number(p.to_lender), o = Number(p.to_borrower), tot = l + o || 1;
+    const pl = Math.round((l / tot) * 100);
     $("preview").innerHTML = `
-      <div><div class="muted">To the lender</div><b>${usdc(p.to_lender)}</b> USDC</div>
-      <div><div class="muted">To the owner</div><b>${usdc(p.to_borrower)}</b> USDC</div>`;
+      <div class="splitbar">
+        <div style="width:${pl}%">${pl ? pl + "%" : ""}</div>
+        <div style="width:${100 - pl}%">${100 - pl ? 100 - pl + "%" : ""}</div>
+      </div>
+      <div class="legend">
+        <div><div class="muted small">TO THE LENDER</div><b>${usdc(p.to_lender)}</b> USDC</div>
+        <div style="text-align:right"><div class="muted small">TO THE OWNER</div><b>${usdc(p.to_borrower)}</b> USDC</div>
+      </div>`;
   } catch (e) { $("preview").textContent = explain(e); }
 }
 
@@ -203,15 +214,22 @@ $("lend").onclick = async () => {
 };
 
 // ---------- tabs & loop ----------
-document.querySelectorAll(".tab").forEach((b) => (b.onclick = () => {
-  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === b));
-  document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("hidden", p.id !== `tab-${b.dataset.tab}`));
-}));
+const METER_TABS = ["sim", "lend", "owner"];
+function go(name) {
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x.dataset.tab === name));
+  document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("hidden", p.id !== `tab-${name}`));
+  $("card").classList.toggle("hidden", !METER_TABS.includes(name));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.querySelectorAll(".tab").forEach((b) => (b.onclick = () => go(b.dataset.tab)));
+document.querySelectorAll("[data-goto]").forEach((b) => (b.onclick = () => go(b.dataset.goto)));
 $("refresh").onclick = refresh;
 $("machine").onchange = refresh;
 $("fare").oninput = preview;
 $("contract-link").href = `${EXPERT}/contract/${CONTRACT_ID}`;
 $("contract-link").textContent = CONTRACT_ID;
+$("contract-short").href = `${EXPERT}/contract/${CONTRACT_ID}`;
+$("contract-short").textContent = short(CONTRACT_ID);
 
 refresh();
 setInterval(tick, 1000);
