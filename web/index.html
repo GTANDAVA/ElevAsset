@@ -4,189 +4,195 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ElevAsset · machines that pay off their own loans</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono&display=swap" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
-  <aside class="sidebar">
-    <div class="logo">
-      <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><rect x="3" y="11" width="26" height="12" rx="3" fill="currentColor"/><path d="M8 11l3-5h10l3 5" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="13" y="2.5" width="6" height="3" rx="1" fill="currentColor"/><circle cx="9" cy="24" r="3" fill="#111" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="24" r="3" fill="#111" stroke="currentColor" stroke-width="2"/></svg>
-      <div><span>ELEV</span><span>ASSET</span></div>
-    </div>
-    <nav>
-      <a class="tab active" data-tab="discover">
-        <svg viewBox="0 0 24 24"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg>Discover</a>
-      <a class="tab" data-tab="sim">
-        <svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 9l2-4h8l2 4"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>Taxi meter</a>
-      <div class="nav-title">Explore</div>
-      <a class="tab" data-tab="lend">
-        <svg viewBox="0 0 24 24"><path d="M4 10h16M6 10v8M10 10v8M14 10v8M18 10v8M3 20h18M12 3l9 5H3z"/></svg>Finance a machine</a>
-      <a class="tab" data-tab="owner">
-        <svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v3"/></svg>My taxi</a>
-      <div class="nav-title">Demo</div>
-      <a class="tab" data-tab="judges">
-        <svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 006 0zM17 7l-3 7a3 3 0 006 0z"/></svg>For judges</a>
-    </nav>
-    <div class="side-card">
-      <div class="checker"></div>
-      <b>No tow truck.</b>
-      <span>Seizure is a state of the contract, not an action.</span>
-    </div>
-  </aside>
+  <div class="app">
+    <aside aria-label="Menu">
+      <div class="side-head">
+        <a class="logo" href="#discover" aria-label="ElevAsset home"><svg viewBox="0 0 40 14" aria-hidden="true"><path d="M2 12C9 4 18 2 38 3" /></svg><span>ElevAsset</span></a>
+        <button class="round menu-btn" id="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu-links"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
+      </div>
+      <div class="menu-links" id="menu-links">
+        <nav aria-label="Main">
+          <a class="nav" href="#discover" data-nav="discover"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m15.500 8.500-2 5-5 2 2-5z" /></svg>Discover</a>
+          <a class="nav" href="#machines" data-nav="machines"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></svg>Machines</a>
+          <a class="nav" href="#ride" data-nav="ride"><svg class="i" viewBox="0 0 24 24"><path d="M4.500 16.500H3v-3c0-1.500 1-2 2.500-2.500C8 8 10 7 13 7s5 2 6.500 4c1.500.5 2 1 2 2.500v3H20M9.500 16.500h5" /><circle cx="7" cy="16.500" r="2.200" /><circle cx="17.200" cy="16.500" r="2.200" /></svg>Use a machine</a>
+        </nav>
+        <div class="sec">The loan</div>
+        <nav aria-label="The loan">
+          <a class="nav" href="#lend" data-nav="lend"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.500" /><circle cx="12" cy="12" r="2.600" /></svg>Finance a machine</a>
+          <a class="nav" href="#owner" data-nav="owner"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" /><path d="m11 12 9-9M16 7l3 3" /></svg>My machine</a>
+        </nav>
+        <div class="sec">Hackathon</div>
+        <nav aria-label="Hackathon">
+          <a class="nav" href="#judges" data-nav="judges"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4M5 5h13l-3 4 3 4H5" /></svg>For judges</a>
+        </nav>
+      </div>
+      <div class="promo"><b>No admin key</b><span>Seizure is a state of the contract. Nobody triggers it.</span></div>
+    </aside>
 
-  <div class="content">
-    <div class="ticker">
-      <span>STELLAR HACKS: FULL ORBIT · 2026</span>
-      <span class="hl">#FullOrbit</span>
-      <span class="hl">▶▶▶</span>
-    </div>
-    <div class="topbar">
-      <label class="machine-pick">
-        <span>MACHINE #</span>
-        <input id="machine" type="number" min="0" value="0" />
-      </label>
-      <button id="refresh" class="round" title="Refresh">⟳</button>
-      <span id="updated" class="muted small"></span>
-      <div class="grow"></div>
-      <button id="connect" class="outline">
-        <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12h2"/></svg>
-        <span>Varial</span></button>
-    </div>
-    <div class="netline">
-      <span class="pill-net">STELLAR TESTNET</span>
-      <span class="muted small">Real transactions on the test network · tokens have no value · 1 USDC = 1 dollar ·
-        <a id="contract-short" target="_blank"></a></span>
-    </div>
+    <main>
+      <div class="top">
+          <div class="top-info"><span class="live">Stellar testnet</span><span id="updated"></span></div>
+          <button id="connect" class="btn primary">Connect Varial</button>
+        </div>
 
-    <!-- DISCOVER -->
-    <section id="tab-discover" class="panel">
-      <div class="hero">
-        <div class="chips"><span>🚕 Robotaxi</span><span>+ $2 lent</span><span>Fares repay it</span><span>Built on Stellar</span></div>
-        <h1>Your robotaxi<br/>pays its own loan.<br/><em>Miss a payment?<br/>The fares go to the lender.</em></h1>
-        <p class="muted">Machines that earn money can finance themselves. No tow truck, no court, no admin key.</p>
-      </div>
-      <div class="steps">
-        <div class="step">
-          <div class="num">01</div>
-          <h3>A lender finances the machine</h3>
-          <p>The owner gets the cash at once. Terms are fixed in a public Soroban contract.</p>
-        </div>
-        <div class="step">
-          <div class="num">02</div>
-          <h3>Every fare is split on-chain</h3>
-          <p>On schedule: 30% to the lender, 70% to the owner, in the same transaction.</p>
-          <div class="splitbar"><div style="width:30%">30%</div><div style="width:70%">70%</div></div>
-        </div>
-        <div class="step danger">
-          <div class="num">03</div>
-          <h3>Missed installment = seized</h3>
-          <p>After the grace window, fares go to the lender first, until the arrears are paid. Then everything goes back to normal by itself.</p>
-          <div class="splitbar"><div style="width:100%">100% lender</div></div>
-        </div>
-      </div>
-      <div class="cta">
-        <button class="big-btn" data-goto="sim">Open the taxi meter →</button>
-        <button class="outline" data-goto="judges">For judges</button>
-      </div>
-    </section>
+        <!-- ================= discover -->
+        <section data-page="discover" class="page">
+          <div class="hero bleed">
+            <video id="hero-video" muted loop playsinline poster="/media/hero.jpg" aria-hidden="true" tabindex="-1"><source src="/media/hero-loop.mp4" type="video/mp4" /></video>
+            <div class="hero-text">
+              <h1>The taxi pays its own loan</h1>
+              <p class="lead">Every fare repays the lender. Miss a payment, and the fares go to the lender until the taxi catches up.</p>
+              <div class="row"><a class="btn primary lg" href="#ride">Take a ride</a><a class="btn clear lg" href="#machines">See all machines</a></div>
+            </div>
+            <button class="btn clear motion" type="button" data-motion>Pause motion</button>
+            <a class="glass now" href="#ride"><b id="book-title">Taxi #0</b><span id="book-state">…</span><span id="book-repaid">…</span></a>
+          </div>
 
-    <!-- shared live card (meter) -->
-    <section id="card" class="meter hidden">
-      <div class="meter-left">
-        <svg class="taxi" viewBox="0 0 220 110" aria-hidden="true">
-          <rect id="roof-light" x="88" y="6" width="44" height="14" rx="4"/>
-          <text x="110" y="17" text-anchor="middle" class="roof-txt">TAXI</text>
-          <path d="M40 52 L62 24 H158 L180 52 Z" class="body2"/>
-          <rect x="14" y="50" width="192" height="36" rx="10" class="body"/>
-          <g class="checks"><rect x="14" y="66" width="192" height="8"/></g>
-          <circle cx="58" cy="88" r="14" class="wheel"/><circle cx="162" cy="88" r="14" class="wheel"/>
-          <circle cx="58" cy="88" r="5" class="hub"/><circle cx="162" cy="88" r="5" class="hub"/>
-        </svg>
-        <div id="badge" class="badge">…</div>
-        <div class="muted small" id="badge-help"></div>
-      </div>
-      <div class="meter-right">
-        <div class="lcd">
-          <div class="lcd-label" id="countdown-label">NEXT DEADLINE</div>
-          <div class="lcd-big" id="countdown">--:--</div>
-        </div>
-        <div class="kv">
-          <div><span>Controls the machine</span><b id="controller">…</b></div>
-          <div><span>Arrears</span><b><i id="arrears">…</i> USDC</b></div>
-          <div><span>Installment</span><b><i id="installment">…</i> / <i id="period">…</i></b></div>
-          <div><span>Lender share</span><b id="share">…</b></div>
-        </div>
-        <div class="progress"><div id="bar"></div></div>
-        <div class="small muted">Repaid <b id="repaid">…</b> of <b id="total">…</b> USDC</div>
-      </div>
-    </section>
+          <div class="block">
+            <h2>How it works</h2>
+            <div class="tiles">
+              <figure><div class="shot" style="background-image:url(/media/car-plaza.jpg)"><div class="glass"><svg viewBox="0 0 64 64"><rect x="6" y="10" width="36" height="22" rx="4" /><circle cx="24" cy="21" r="5" /><path d="M50 16v26M42 35l8 8 8-8M20 54h38" /></svg></div></div><figcaption><b>Finance the taxi</b>The USDC goes straight to the owner</figcaption></figure>
+              <figure><div class="shot" style="background-image:url(/media/car-side.jpg)"><div class="glass"><svg viewBox="0 0 64 64"><path d="M10 54h44M32 10c-8 0-13 5-13 12 0 9 13 22 13 22s13-13 13-22c0-7-5-12-13-12z" /><circle cx="32" cy="22" r="4.500" /></svg></div></div><figcaption><b>Take a ride</b>Each fare is split with the lender</figcaption></figure>
+              <figure><div class="shot" style="background-image:url(/media/car-front.jpg)"><div class="glass"><svg viewBox="0 0 64 64"><circle cx="20" cy="42" r="10" /><path d="m27 35 22-22M40 22l7 7" /></svg></div></div><figcaption><b>Miss a payment</b>The lender takes control, until it is paid</figcaption></figure>
+            </div>
+          </div>
 
-    <!-- TAXI METER -->
-    <section id="tab-sim" class="panel hidden">
-      <div class="box">
-        <h2>Pay a ride</h2>
-        <p class="muted">You are the rider. The contract splits your fare between the lender and the owner, depending on the loan state above.</p>
-        <div class="form-row">
-          <label>FARE (USDC) <input id="fare" type="number" step="0.01" min="0.01" value="0.4" /></label>
-          <button id="pay" class="big-btn">Pay ride</button>
-        </div>
-        <div id="preview"></div>
-      </div>
-    </section>
+          <div class="film bleed" id="film">
+            <video id="film-video" muted loop playsinline preload="metadata" poster="/media/story.jpg" aria-hidden="true" tabindex="-1"><source src="/media/story.mp4" type="video/mp4" /></video>
+            <div class="film-head"><h2>A day at work</h2><p>Five machines, five loans paid back by what they earn</p></div>
+            <button class="btn clear motion" type="button" data-motion>Pause motion</button>
+            <div class="film-foot">
+              <p class="scene" aria-live="off"><small id="scene-time"></small><b id="scene-name"></b><span id="scene-text"></span></p>
+              <div class="chapters" id="chapters" role="group" aria-label="Scenes"></div>
+              <a class="btn primary" href="#machines">See all machines</a>
+            </div>
+          </div>
 
-    <!-- LEND -->
-    <section id="tab-lend" class="panel hidden">
-      <div class="box">
-        <h2>Finance a machine</h2>
-        <p class="muted">You are the lender. The principal goes straight to the owner. Nothing stays in the contract, and there is no admin key.</p>
-        <div class="grid">
-          <label class="wide">OWNER ADDRESS (G…) <input id="l-borrower" placeholder="G…" /></label>
-          <label>PRINCIPAL (USDC) <input id="l-principal" type="number" step="0.01" value="2" /></label>
-          <label>TOTAL TO REPAY (USDC) <input id="l-total" type="number" step="0.01" value="2.2" /></label>
-          <label>INSTALLMENT (USDC) <input id="l-installment" type="number" step="0.01" value="0.2" /></label>
-          <label>PERIOD (MIN) <input id="l-period" type="number" value="5" /></label>
-          <label>GRACE (MIN) <input id="l-grace" type="number" value="3" /></label>
-          <label>LENDER SHARE OF FARES (%) <input id="l-share" type="number" value="30" /></label>
-        </div>
-        <button id="lend" class="big-btn">Create loan</button>
-        <p class="muted small">Demo settings use minutes. A real loan would use days.</p>
-      </div>
-    </section>
+          <div class="block">
+            <h2>One fare of 0.40 USDC, four situations</h2>
+            <div class="seg" id="cases" role="group" aria-label="Loan situation">
+              <button data-case="0">On schedule</button><button data-case="1">Late</button><button data-case="2">Seized</button><button data-case="3">Repaid</button>
+            </div>
+            <div class="panel" aria-live="polite">
+              <div class="fare"><div class="to-l" id="case-l"></div><div class="to-o" id="case-o"></div></div>
+              <p id="case-text"></p>
+            </div>
+            <p class="subline">Example with a 30% lender share. When seized, 0.08 USDC is overdue.</p>
+          </div>
 
-    <!-- OWNER -->
-    <section id="tab-owner" class="panel hidden">
-      <div class="box">
-        <h2>My taxi</h2>
-        <p class="muted">You are the owner. Fares repay the loan automatically. Pay an installment yourself to get the machine back sooner.</p>
-        <div class="form-row">
-          <label>AMOUNT (USDC) <input id="r-amount" type="number" step="0.01" value="0.2" /></label>
-          <button id="repay" class="big-btn">Repay</button>
-        </div>
-      </div>
-    </section>
+          <div class="block">
+            <div><h2>It already happened on testnet</h2><p class="subline">Taxi #0, 16 December 2026</p></div>
+            <ol class="trip">
+              <li><b>Loan created</b><span>2 USDC go straight to the owner</span><a data-tx="d8445ca9cf5e4f358feba06c6816f05081584ac2b1c721921edbca5a269aa51f">Transaction</a></li>
+              <li><b>Ride, on schedule</b><span>0.12 to the lender, 0.28 to the owner</span><a data-tx="b81969c2fcfc828a647996d63805f86e2158229d5e8eac9127501055a5fc6ffe">Transaction</a></li>
+              <li class="stop"><b>Payment missed, seized</b><span>0.08 USDC overdue, control moves to the lender</span><em>No transaction needed</em></li>
+              <li><b>Ride, while seized</b><span>0.176 to the lender, 0.224 to the owner, who is back in control</span><a data-tx="feaa4a4ec21072e90e8a89d5aea6d1bf4de546e17feb16fca27e03452c48eb27">Transaction</a></li>
+            </ol>
+          </div>
+        </section>
 
-    <!-- JUDGES -->
-    <section id="tab-judges" class="panel hidden">
-      <div class="box">
-        <h2>For judges · 5 minutes</h2>
-        <ol class="judge">
-          <li>Install <b>Varial</b> (ex-Freighter) on <b>Testnet</b>, fund it with Friendbot, get testnet USDC at <a href="https://faucet.circle.com" target="_blank">faucet.circle.com</a>.</li>
-          <li><b>Finance a machine</b> for a second account (the owner). Note the machine number.</li>
-          <li><b>Taxi meter</b>: pay a ride. The badge is <span class="badge s0 inline">CURRENT</span>: 30% goes to the lender.</li>
-          <li>Wait period + grace (8 min with demo settings) without repaying: the badge turns <span class="badge s2 inline">SEIZED</span> and control goes to the lender, <b>with no transaction</b>.</li>
-          <li>Pay another ride: the arrears go to the lender first, then the badge is back to <span class="badge s0 inline">CURRENT</span>.</li>
-        </ol>
-        <p>Already played on testnet: machine #0 (every transaction is in the README).</p>
-        <p>Contract: <a id="contract-link" target="_blank" class="mono"></a></p>
-        <p class="muted small">Simulated: the vehicle and its riders. Real: the loan, the fares, the split and the seizure (Soroban, testnet USDC).</p>
-      </div>
-    </section>
+        <!-- ================= machines: filled from machines.js -->
+        <section data-page="machines" class="page" hidden>
+          <div class="head"><div><h1>Machines that earn their keep</h1><p class="muted">Same loan, same contract. The machine pays it back with its work.</p></div></div>
+          <div class="fleet" id="fleet"></div>
+          <p class="subline">Prices are those of a comparable robot on the market. The loans here use testnet USDC.</p>
+        </section>
 
-    <section id="log" class="log"></section>
-    <footer class="muted small">Open source (MIT) · <a href="https://github.com/GTANDAVA/elevasset" target="_blank">GitHub</a> · Stellar testnet only · test tokens, no real money</footer>
+        <!-- ================= live machine: shared by "ride" and "owner" -->
+        <section data-page="ride owner" class="page" hidden>
+          <div class="head">
+            <div><h1 id="live-title">Take a ride</h1><p class="muted" id="live-sub"></p></div>
+            <div class="row"><label class="field"><span>Type</span><select id="kind"><option value="taxi">Robotaxi</option><option value="patrol">Patrol robot</option><option value="host">Reception robot</option><option value="home">Housekeeping robot</option><option value="waiter">Restaurant robot</option></select></label><label class="field"><span>Loan #</span><input id="machine" type="number" min="0" value="0" /></label><button id="refresh" class="btn">Refresh</button></div>
+          </div>
+          <div class="live-card" id="card">
+            <div class="photo" id="photo" aria-hidden="true"></div>
+            <div class="live-top">
+              <div><div id="badge" class="state">…</div><p id="badge-help"></p></div>
+              <div class="glass clock"><small id="countdown-label">Next payment</small><b id="countdown">--:--</b></div>
+            </div>
+            <div class="glass sheet">
+            <div class="track">
+              <div class="lane">
+                <i class="done" id="bar"></i><i class="gap" id="gap"></i>
+                <span class="flag" id="flag" hidden><em>Should be here</em></span>
+                <span class="cab" id="cab"></span>
+              </div>
+              <div class="ends"><span>Loan start</span><span>Paid off</span></div>
+            </div>
+            <dl class="nums">
+              <div><dt>Repaid</dt><dd><span id="repaid">…</span> <small>of <span id="total">…</span> USDC</small></dd></div>
+              <div><dt>Overdue</dt><dd><span id="arrears">…</span> <small>USDC</small></dd></div>
+              <div><dt>Each payment</dt><dd><span id="installment">…</span> <small>every <span id="period">…</span></small></dd></div>
+              <div><dt>Lender share</dt><dd id="share">…</dd></div>
+              <div><dt>In control</dt><dd id="controller">…</dd></div>
+            </dl>
+            </div>
+          </div>
+        </section>
+
+        <section data-page="ride" class="page" hidden>
+          <div class="panel">
+            <div><h2 id="pay-title">Pay the fare</h2><p class="muted">The contract splits it at once</p></div>
+            <div id="preview"></div>
+            <div class="row"><label class="field big"><input id="fare" type="number" step="0.01" min="0.01" value="0.4" aria-label="Price in USDC" /><span>USDC</span></label><button id="pay" class="btn primary lg">Pay ride</button></div>
+          </div>
+        </section>
+
+        <section data-page="owner" class="page" hidden>
+          <div class="panel">
+            <div><h2>Make a payment yourself</h2><p class="muted">Pay what is overdue to take back control without waiting for the next customer</p></div>
+            <div class="row"><label class="field big"><input id="r-amount" type="number" step="0.01" min="0.01" value="0.2" aria-label="Amount in USDC" /><span>USDC</span></label><button id="repay" class="btn primary lg">Repay</button></div>
+          </div>
+        </section>
+
+        <!-- ================= lend -->
+        <section data-page="lend" class="page" hidden>
+          <div class="head"><div><h1>Finance a machine</h1><p class="muted">Your USDC goes straight to the owner. The contract never holds it.</p></div></div>
+          <div class="panel">
+            <div class="seg" id="lend-kinds" role="group" aria-label="Machine to finance"></div>
+            <label class="lab">Owner's Stellar address<span class="field"><input id="l-borrower" placeholder="G…" autocomplete="off" spellcheck="false" /></span></label>
+            <div class="grid">
+              <label class="lab">You lend<span class="field"><input id="l-principal" type="number" step="0.01" value="2" /><span>USDC</span></span></label>
+              <label class="lab">You get back<span class="field"><input id="l-total" type="number" step="0.01" value="2.2" /><span>USDC</span></span></label>
+              <label class="lab">Each payment<span class="field"><input id="l-installment" type="number" step="0.01" value="0.2" /><span>USDC</span></span></label>
+              <label class="lab">Due every<span class="field"><input id="l-period" type="number" value="5" /><span>min</span></span></label>
+              <label class="lab">Grace before seizure<span class="field"><input id="l-grace" type="number" value="3" /><span>min</span></span></label>
+              <label class="lab">Your share of each payment<span class="field"><input id="l-share" type="number" value="30" /><span>%</span></span></label>
+            </div>
+            <p class="deal" id="deal"></p>
+            <div class="row"><button id="lend" class="btn primary lg">Create loan</button><span class="subline">Minutes are for the demo. A real loan would use days.</span></div>
+          </div>
+        </section>
+
+        <!-- ================= judges -->
+        <section data-page="judges" class="page" hidden>
+          <div class="head"><div><h1>For judges</h1><p class="muted">See a seizure and a recovery in about 10 minutes</p></div></div>
+          <ol class="trip">
+            <li><b>Get ready</b><span>Install Varial (ex-Freighter) on Testnet, fund two accounts with Friendbot, add USDC to both and get test USDC at <a href="https://faucet.circle.com" target="_blank" rel="noopener">faucet.circle.com</a></span></li>
+            <li><b>Finance a machine</b><span>In <a href="#lend">Finance a machine</a>, pick one and lend to your second account. Its live page opens</span></li>
+            <li><b>Use it once</b><span>The machine is on schedule, 30% goes to the lender</span></li>
+            <li class="stop"><b>Wait 8 minutes</b><span>The payment period, then the grace. Control moves to the lender with no transaction</span></li>
+            <li><b>Use it again</b><span>The overdue amount goes to the lender first. Once it is covered, the owner is back in control</span></li>
+          </ol>
+          <div class="two">
+            <div class="panel"><h3>Real</h3><p class="muted">The loan, the fares, the split and the seizure, in a Soroban contract with testnet USDC</p></div>
+            <div class="panel"><h3>Simulated</h3><p class="muted">The machines and their customers. The contract stores the loan, not the kind of machine. A real machine would read the contract to know who it obeys</p></div>
+          </div>
+          <p class="muted">Contract <a id="contract-link" target="_blank" rel="noopener" class="mono"></a></p>
+        </section>
+
+        <section id="log-box" class="page" hidden><h2>Activity</h2><div id="log" class="log"></div></section>
+        <footer class="page"><p>Open source (MIT) · <a href="https://github.com/GTANDAVA/elevasset" target="_blank" rel="noopener">GitHub</a> · Testnet only, not audited · Machine images are AI-generated</p></footer>
+    </main>
   </div>
+  <p id="toast" class="toast" role="status" hidden></p>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

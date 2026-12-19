@@ -4,6 +4,7 @@ import {
   Account, Address, BASE_FEE, Contract, Networks, TransactionBuilder,
   nativeToScVal, rpc, scValToNative,
 } from "@stellar/stellar-sdk";
+import { DAY, DUSK, FILM_LENGTH, MACHINES, NIGHT } from "./machines.js";
 import { isConnected, requestAccess, getNetwork, signTransaction } from "@stellar/freighter-api";
 
 const CONTRACT_ID = "CBKAIMGK4V5V3PDCBELO3OQVCB2UTGZHM7CKHG7ZHT3JCBA3KCSTQVUC";
@@ -20,10 +21,10 @@ const contract = new Contract(CONTRACT_ID);
 const $ = (id) => document.getElementById(id);
 
 const STATUS = [
-  { label: "Current", css: "s0", help: "On schedule: the lender gets its share of each fare." },
-  { label: "Late", css: "s1", help: "An installment is overdue, still inside the grace window." },
-  { label: "Seized", css: "s2", help: "Grace window over: fares go to the lender until the arrears are paid." },
-  { label: "Repaid", css: "s3", help: "Loan fully repaid: every fare goes to the owner." },
+  { label: "On schedule", help: "The lender gets its share of each payment." },
+  { label: "Late", help: "A payment is overdue, but the grace period is still running." },
+  { label: "Seized", help: "What it earns goes to the lender until the overdue amount is paid." },
+  { label: "Repaid", help: "The loan is paid off. Everything it earns goes to the owner." },
 ];
 const ERRORS = {
   1: "Invalid amount.",
@@ -38,6 +39,10 @@ const ERRORS = {
 let me = null;      // connected address
 let loan = null;    // last loan read
 let status = null;  // last status read
+let lendKind = "taxi"; // machine chosen on the Finance page
+
+// Kind of machine behind a loan: loan 0 is the taxi of the testnet demo, the others are remembered here.
+const kindOf = (id) => (id !== 0 && MACHINES[localStorage.getItem(`kind:${id}`)] ? localStorage.getItem(`kind:${id}`) : "taxi");
 
 // ---------- helpers ----------
 const usdc = (v) => (Number(v) / 1e7).toLocaleString("en-US", { maximumFractionDigits: 4 });
@@ -52,7 +57,16 @@ const u64 = (n) => nativeToScVal(BigInt(n), { type: "u64" });
 const i128 = (n) => nativeToScVal(BigInt(n), { type: "i128" });
 const addr = (a) => new Address(a).toScVal();
 
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+let toastTimer;
 function log(html, kind = "") {
+  $("log-box").hidden = false;
+  $("toast").innerHTML = html;
+  $("toast").className = `toast ${kind}`;
+  $("toast").hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 6000);
   const el = document.createElement("div");
   el.className = kind;
   el.innerHTML = `${new Date().toLocaleTimeString()} · ${html}`;
@@ -94,10 +108,10 @@ async function send(method, args, button) {
     log(`Sent ${link}, waiting for the ledger…`);
     const res = await server.pollTransaction(sent.hash);
     if (res.status !== "SUCCESS") throw new Error(`transaction ${res.status}`);
-    log(`✅ <b>${method}</b> confirmed · ${link}`, "ok");
+    log(`<b>${method}</b> confirmed · ${link}`, "ok");
     return res.returnValue ? scValToNative(res.returnValue) : null;
   } catch (e) {
-    log(`❌ ${explain(e)}`, "err");
+    log(esc(explain(e)), "err");
     return null;
   } finally {
     button.disabled = false;
@@ -114,17 +128,18 @@ $("connect").onclick = async () => {
   const n = await getNetwork();
   if (n.networkPassphrase !== PASSPHRASE) { log("Switch Varial to <b>Testnet</b>, then connect again.", "err"); return; }
   me = r.address;
-  $("connect").querySelector("span").textContent = short(me);
-  $("connect").classList.add("on");
+  $("connect").textContent = short(me);
   log(`Connected as <span class="mono">${me}</span>`, "ok");
   refresh();
 };
 
 // ---------- live card ----------
 function fmtDuration(s) {
-  const neg = s < 0; s = Math.abs(Math.floor(s));
-  const t = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-  return neg ? `-${t}` : t;
+  s = Math.max(0, Math.floor(s));
+  const two = (n) => String(n).padStart(2, "0");
+  if (s >= 86400) return `${Math.floor(s / 86400)}d ${two(Math.floor((s % 86400) / 3600))}h`;
+  if (s >= 3600) return `${Math.floor(s / 3600)}h ${two(Math.floor((s % 3600) / 60))}m`;
+  return `${two(Math.floor(s / 60))}:${two(s % 60)}`;
 }
 
 function tick() {
@@ -134,7 +149,7 @@ function tick() {
   const paidPeriods = Number(BigInt(loan.repaid) / BigInt(loan.installment));
   const due = start + (paidPeriods + 1) * period;
   if (status === 3) { $("countdown-label").textContent = "Loan"; $("countdown").textContent = "closed"; return; }
-  if (now < due) { $("countdown-label").textContent = "Next installment due in"; $("countdown").textContent = fmtDuration(due - now); }
+  if (now < due) { $("countdown-label").textContent = "Next payment in"; $("countdown").textContent = fmtDuration(due - now); }
   else if (now < due + grace) { $("countdown-label").textContent = "Seizure in"; $("countdown").textContent = fmtDuration(due + grace - now); }
   else { $("countdown-label").textContent = "Seized for"; $("countdown").textContent = fmtDuration(now - due - grace); }
 }
@@ -147,27 +162,51 @@ async function refresh() {
     ]);
     loan = l; status = Number(s);
     const st = STATUS[status];
-    $("badge").className = `badge ${st.css}`;
-    $("badge").textContent = st.label.toUpperCase();
+    $("card").dataset.status = status;
+    $("badge").textContent = st.label;
     $("badge-help").textContent = st.help;
-    $("card").classList.remove("m-s0", "m-s1", "m-s2", "m-s3");
-    $("card").classList.add(`m-${st.css}`);
+    $("book-title").textContent = `${MACHINES[kindOf(id)].name} #${id}`;
+    $("book-state").textContent = st.label;
+    $("book-repaid").textContent = `${usdc(l.repaid)} of ${usdc(l.total_due)} USDC`;
     const who = c === l.lender ? "Lender" : "Owner";
-    $("controller").innerHTML = `<b>${who}</b> · ${short(c)}${me && c === me ? " (you)" : ""}`;
+    $("controller").innerHTML = `${who} <small>${me && c === me ? "you" : short(c)}</small>`;
     $("repaid").textContent = usdc(l.repaid);
     $("total").textContent = usdc(l.total_due);
     $("arrears").textContent = usdc(a);
     $("installment").textContent = usdc(l.installment);
     $("period").textContent = `${Number(l.period_secs) / 60} min`;
     $("share").textContent = `${l.share_bps / 100}%`;
-    $("bar").style.width = `${Math.min(100, (Number(l.repaid) / Number(l.total_due)) * 100)}%`;
-    $("updated").textContent = `updated ${new Date().toLocaleTimeString()}`;
+    // The road is the loan: the taxi stands at what is repaid, the flag at what should be repaid by now.
+    const pct = (v) => Math.min(100, (Number(v) / Number(l.total_due)) * 100);
+    const at = pct(l.repaid), should = pct(l.repaid + a);
+    $("bar").style.width = $("cab").style.left = $("gap").style.left = `${at}%`;
+    $("gap").style.width = `${should - at}%`;
+    $("flag").hidden = a === 0n;
+    $("flag").style.left = `${should}%`;
+    $("flag").classList.toggle("left", should < 25);
+    $("updated").textContent = `Updated ${new Date().toLocaleTimeString()}`;
     tick();
     preview();
   } catch (e) {
     loan = null; status = null;
-    $("badge").className = "badge"; $("badge").textContent = "—"; $("badge-help").textContent = "";
-    $("updated").textContent = explain(e);
+    delete $("card").dataset.status;
+    $("countdown-label").textContent = "Next payment";
+    $("badge").textContent = "Not available";
+    $("badge-help").textContent = explain(e);
+    for (const k of ["repaid", "total", "arrears", "installment", "period", "share", "controller", "countdown", "book-state", "book-repaid"]) $(k).textContent = "–";
+    $("book-title").textContent = `${MACHINES[kindOf(id)].name} #${id}`;
+    $("bar").style.width = $("gap").style.width = $("cab").style.left = "0";
+    $("flag").hidden = true;
+    $("updated").textContent = $("preview").innerHTML = "";
+  }
+}
+
+// Two blocks whose widths are the real split of the fare.
+function fillFare(elL, elO, toLender, toOwner) {
+  for (const [el, v, who] of [[elL, toLender, "to the lender"], [elO, toOwner, "to the owner"]]) {
+    el.style.flexGrow = Number(v); // units, so the two blocks always fill the row
+    el.classList.toggle("none", Number(v) === 0);
+    el.innerHTML = Number(v) === 0 ? "" : `<b>${usdc(v)}</b><small>${who}</small>`;
   }
 }
 
@@ -176,17 +215,9 @@ async function preview() {
   if (!loan || !(Number(fare) > 0)) { $("preview").innerHTML = ""; return; }
   try {
     const p = await view("preview_ride", u32(machineId()), i128(toUnits(fare)));
-    const l = Number(p.to_lender), o = Number(p.to_borrower), tot = l + o || 1;
-    const pl = Math.round((l / tot) * 100);
-    $("preview").innerHTML = `
-      <div class="splitbar">
-        <div style="width:${pl}%">${pl ? pl + "%" : ""}</div>
-        <div style="width:${100 - pl}%">${100 - pl ? 100 - pl + "%" : ""}</div>
-      </div>
-      <div class="legend">
-        <div><div class="muted small">TO THE LENDER</div><b>${usdc(p.to_lender)}</b> USDC</div>
-        <div style="text-align:right"><div class="muted small">TO THE OWNER</div><b>${usdc(p.to_borrower)}</b> USDC</div>
-      </div>`;
+    $("preview").innerHTML = '<div class="fare"><div class="to-l"></div><div class="to-o"></div></div>';
+    const [l, o] = $("preview").firstChild.children;
+    fillFare(l, o, p.to_lender, p.to_borrower);
   } catch (e) { $("preview").textContent = explain(e); }
 }
 
@@ -200,6 +231,7 @@ $("repay").onclick = () =>
 $("lend").onclick = async () => {
   const borrower = $("l-borrower").value.trim();
   if (!/^G[A-Z2-7]{55}$/.test(borrower)) { log("Enter the owner's G… address.", "err"); return; }
+  if (!deal()) { log("Check the loan terms first.", "err"); return; }
   const id = await send("create_loan", [
     addr(me || NULL_ACCOUNT), addr(borrower), addr(USDC_SAC),
     i128(toUnits($("l-principal").value)), i128(toUnits($("l-total").value)), i128(toUnits($("l-installment").value)),
@@ -207,29 +239,152 @@ $("lend").onclick = async () => {
     u32(Math.round(Number($("l-share").value) * 100)),
   ], $("lend"));
   if (id !== null) {
+    localStorage.setItem(`kind:${id}`, lendKind);
     $("machine").value = id;
-    log(`🚕 Machine <b>#${id}</b> financed.`, "ok");
+    log(`${MACHINES[lendKind].name} <b>#${id}</b> financed.`, "ok");
+    location.hash = `ride/${lendKind}/${id}`; // this link shows the right machine on another device too
     refresh();
   }
 };
 
-// ---------- tabs & loop ----------
-const METER_TABS = ["sim", "lend", "owner"];
-function go(name) {
-  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x.dataset.tab === name));
-  document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("hidden", p.id !== `tab-${name}`));
-  $("card").classList.toggle("hidden", !METER_TABS.includes(name));
-  window.scrollTo({ top: 0, behavior: "smooth" });
+// ---------- loan terms in one sentence (same rules as the contract) ----------
+const TERMS = ["l-principal", "l-total", "l-installment", "l-period", "l-grace", "l-share"];
+function deal() {
+  const [p, t, i, per, g, sh] = TERMS.map((id) => Number($(id).value));
+  let bad = "";
+  if (!(p > 0)) bad = "Enter the amount you lend.";
+  else if (t < p) bad = "You get back less than you lend.";
+  else if (!(i > 0) || i > t) bad = "Each payment must be above 0 and no more than the total you get back.";
+  else if (!(per > 0) || g < 0 || g >= per) bad = "The grace must be shorter than the time between two payments.";
+  else if (!(sh > 0) || sh > 100) bad = "Your share must be above 0 and no more than 100%.";
+  const count = Math.ceil(t / i - 1e-9);
+  $("deal").classList.toggle("bad", !!bad);
+  $("deal").textContent = bad || `You earn ${+(t - p).toFixed(4)} USDC once the loan is repaid, in ${count} ${count > 1 ? "payments" : "payment"}. If one is more than ${g} min late, the ${MACHINES[lendKind].one} is seized.`;
+  return !bad;
 }
-document.querySelectorAll(".tab").forEach((b) => (b.onclick = () => go(b.dataset.tab)));
-document.querySelectorAll("[data-goto]").forEach((b) => (b.onclick = () => go(b.dataset.goto)));
+TERMS.forEach((id) => ($(id).oninput = deal));
+
+// ---------- machines: catalogue and choice on the Finance page ----------
+const kinds = Object.entries(MACHINES);
+$("fleet").innerHTML = kinds.map(([k, m]) => `
+  <article class="unit" style="--photo:url(${m.photo});--at:${m.at}">
+    <div><h2>${m.name}</h2><p>${m.does}</p></div>
+    <div class="unit-foot">
+      <p class="cost"><b>${m.price}</b><a href="${m.source}" target="_blank" rel="noopener">${m.extra}</a></p>
+      <a class="btn primary" href="#lend/${k}">Finance it</a>
+    </div>
+  </article>`).join("");
+$("lend-kinds").innerHTML = kinds.map(([k, m]) => `<button type="button" data-kind="${k}">${m.name}</button>`).join("");
+function pickKind(k) {
+  lendKind = k;
+  document.querySelectorAll("[data-kind]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.kind === k));
+  deal();
+}
+document.querySelectorAll("[data-kind]").forEach((b) => (b.onclick = () => pickKind(b.dataset.kind)));
+pickKind("taxi");
+
+// ---------- discover: the same fare in the four situations ----------
+const CASES = [
+  [1_200_000, 2_800_000, "The taxi is up to date. The lender gets its 30% share and the owner keeps the rest."],
+  [1_200_000, 2_800_000, "A payment was missed, but the grace period is still running. Nothing changes yet."],
+  [1_760_000, 2_240_000, "The grace period is over. The overdue 0.08 goes to the lender first, then 30% of what is left."],
+  [0, 4_000_000, "The loan is paid off. The whole fare goes to the owner."],
+];
+const caseButtons = document.querySelectorAll("[data-case]");
+function showCase(n) {
+  caseButtons.forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.case) === n));
+  fillFare($("case-l"), $("case-o"), CASES[n][0], CASES[n][1]);
+  $("case-text").textContent = CASES[n][2];
+}
+caseButtons.forEach((b) => (b.onclick = () => showCase(Number(b.dataset.case))));
+showCase(0);
+document.querySelectorAll("[data-tx]").forEach((a) => { a.href = `${EXPERT}/tx/${a.dataset.tx}`; a.target = "_blank"; a.rel = "noopener"; });
+
+// ---------- pages and menu ----------
+const PAGES = ["discover", "machines", "ride", "lend", "owner", "judges"];
+let page = "discover";
+// Words and photo of the live pages follow the kind of machine.
+function dress() {
+  const id = machineId(), k = kindOf(id), m = MACHINES[k];
+  $("kind").value = k;
+  $("kind").disabled = id === 0;
+  $("photo").style.backgroundImage = `url(${m.photo})`;
+  $("photo").style.setProperty("--at", m.at);
+  $("live-title").textContent = page === "owner" ? `My ${m.one}` : m.title;
+  $("live-sub").textContent = page === "owner" ? "Its work repays the loan for you" : m.sub;
+  $("pay-title").textContent = m.pay;
+  $("pay").textContent = m.button;
+}
+// #lend/waiter picks a machine, #ride/waiter/3 opens loan 3 as a restaurant robot.
+function route() {
+  const [name, kind, id] = location.hash.slice(1).split("/");
+  page = PAGES.includes(name) ? name : "discover";
+  if (Object.hasOwn(MACHINES, kind ?? "")) {
+    if (page === "lend") pickKind(kind);
+    else if (/^\d{1,9}$/.test(id ?? "")) {
+      if (Number(id) !== 0) localStorage.setItem(`kind:${Number(id)}`, kind);
+      if (machineId() !== Number(id)) { $("machine").value = Number(id); refresh(); }
+    }
+  }
+  document.querySelectorAll("[data-page]").forEach((p) => (p.hidden = !p.dataset.page.split(" ").includes(page)));
+  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === page));
+  dress();
+  document.querySelector("aside").classList.remove("open");
+  $("menu-btn").setAttribute("aria-expanded", "false");
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+route();
+$("menu-btn").onclick = () => $("menu-btn").setAttribute("aria-expanded", document.querySelector("aside").classList.toggle("open"));
+
+// ---------- motion: hero video, blocks rising in ----------
+// Follows the system's reduced-motion setting until the visitor chooses with the button.
+const videos = [$("hero-video"), $("film-video")];
+const onScreen = new Set();
+let moving = localStorage.getItem("motion") ? localStorage.getItem("motion") === "on" : !matchMedia("(prefers-reduced-motion: reduce)").matches;
+function setMotion() {
+  document.documentElement.classList.toggle("still", !moving);
+  document.querySelectorAll("[data-motion]").forEach((b) => (b.textContent = moving ? "Pause motion" : "Play motion"));
+  for (const v of videos) if (moving && onScreen.has(v)) v.play().catch(() => {}); else v.pause();
+}
+document.querySelectorAll("[data-motion]").forEach((b) => (b.onclick = () => { moving = !moving; localStorage.setItem("motion", moving ? "on" : "off"); setMotion(); }));
+// A video only runs while it is on screen.
+const screenWatch = new IntersectionObserver((entries) => { entries.forEach((e) => onScreen[e.isIntersecting ? "add" : "delete"](e.target)); setMotion(); });
+videos.forEach((v) => screenWatch.observe(v));
+
+// The film: the caption follows the picture, a chapter jumps to its scene.
+const film = $("film-video");
+$("chapters").innerHTML = DAY.map(([k], i) => `<button type="button" data-scene="${i}"><i></i>${MACHINES[k]?.name ?? "Together"}</button>`).join("");
+const chapters = [...document.querySelectorAll("[data-scene]")];
+let scene = -1;
+function showScene() {
+  const t = (film.currentTime + 0.4) % FILM_LENGTH;
+  const n = DAY.findLastIndex((d) => d[3] <= t), end = DAY[n + 1]?.[3] ?? FILM_LENGTH;
+  chapters[n].firstChild.style.setProperty("--done", (t - DAY[n][3]) / (end - DAY[n][3]));
+  const dusk = n === DAY.length - 1 && t < NIGHT, key = n + (dusk ? "dusk" : "");
+  if (key === scene) return;
+  scene = key;
+  const [k, time, text] = DAY[n];
+  const [cTime, cName, cText] = dusk ? DUSK : [time, MACHINES[k]?.name ?? "Machines that pay their own loan", text];
+  $("scene-time").textContent = cTime; $("scene-name").textContent = cName; $("scene-text").textContent = cText;
+  chapters.forEach((b, i) => b.setAttribute("aria-pressed", i === n));
+}
+film.ontimeupdate = film.onseeked = showScene;
+chapters.forEach((b, i) => (b.onclick = () => { film.currentTime = DAY[i][3] + 0.1; }));
+showScene();
+const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+  if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); }
+}), { rootMargin: "0px 0px -8% 0px" });
+document.querySelectorAll(".block, .tiles figure, .trip li, .unit").forEach((el) => { el.classList.add("rise"); seen.observe(el); });
+setMotion();
+
+// ---------- loop ----------
 $("refresh").onclick = refresh;
-$("machine").onchange = refresh;
+$("machine").onchange = () => { dress(); refresh(); };
+$("kind").onchange = () => { localStorage.setItem(`kind:${machineId()}`, $("kind").value); dress(); refresh(); };
 $("fare").oninput = preview;
 $("contract-link").href = `${EXPERT}/contract/${CONTRACT_ID}`;
 $("contract-link").textContent = CONTRACT_ID;
-$("contract-short").href = `${EXPERT}/contract/${CONTRACT_ID}`;
-$("contract-short").textContent = short(CONTRACT_ID);
 
 refresh();
 setInterval(tick, 1000);
