@@ -57,11 +57,14 @@ The state is **recomputed from the ledger clock on every call**: no keeper, no a
 **Pay a ride with a passkey (1 min, any phone or laptop with a passkey)**
 4. On the Robotaxi #0 page, press **Pay with a passkey**. A wallet is created for your passkey and gets 1 test USDC; the server pays the network fee. Approve with your face or fingerprint: the fare is split in 3 on-chain, with a link to the transaction.
 
-**Both sides with Varial (about 15 min, two testnet accounts)**
-5. Install Varial (ex-Freighter), switch to Testnet, fund two accounts with Friendbot, add USDC and get test USDC at https://faucet.circle.com.
-6. Account A, **My machines**: register a machine. Account B, **Use a machine**: pay it twice. A's credit limit appears.
-7. Account B, **Lend**: publish an offer under that limit. Account A, on its machine page: **Borrow**.
-8. Wait one period plus the grace (15 min with the default terms): the machine is **seized** with no transaction. Two more periods: **foreclosed**.
+**Borrow with your own machine (about 5 min, one testnet account, no USDC needed)**
+5. Install Varial (ex-Freighter), switch to **Testnet**, fund the account with Friendbot, and add the **USDC** asset (a trustline, so the loan can reach you).
+6. **My machines**: connect Varial and **register** a machine (a new machine has a credit limit of 0).
+7. Open its page with **Use a machine** and **pay it twice with a passkey** (0.30 USDC each, paid from the 1 test USDC the passkey wallet receives). Its credit limit becomes about 1.6 USDC.
+8. Back on its machine page: **Borrow 0.5 USDC** from one of the open demo offers (valid until 5 March 2027). The USDC arrives at once.
+9. Wait one period plus the grace (15 min): the machine is **seized**, with no transaction. Two more periods: **foreclosed**, it belongs to the demo lender.
+
+This exact path was tested with a brand-new account on 22 Dec 2026: [2 passkey rides](https://stellar.expert/explorer/testnet/tx/9b5cffc8fcccb170ee57e8f8cf7c364b8f13ff65a742966e87f256e554cab92e), credit limit 1.62 USDC, [borrow from offer #7](https://stellar.expert/explorer/testnet/tx/be2bf77c248191072ec54346576a4d30b84bf0a0ee14c12060461c82b339fadf). With a second account you can also be the lender: **Lend** → publish an offer.
 
 ## Verified on testnet (22 Dec 2026)
 
