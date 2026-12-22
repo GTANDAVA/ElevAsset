@@ -120,5 +120,5 @@ export async function submitPay(machineId, wallet, fare, entryXdr, validUntil, w
   }, { type: { authenticator_data: ["symbol", null], client_data_json: ["symbol", null], signature: ["symbol", null] } });
   const signed = await authorizeEntry(entry, async () => ({ signatureScVal }), validUntil, PASSPHRASE, wallet);
   const { hash: txHash, value } = await run(payRide(machineId, wallet, fare, [signed]));
-  return { hash: txHash, toLender: String(value.to_lender), toOwner: String(value.to_borrower) };
+  return { hash: txHash, toReserve: String(value.to_reserve ?? 0), toLender: String(value.to_lender), toOwner: String(value.to_owner ?? value.to_borrower) };
 }

@@ -1,6 +1,6 @@
 // POST /api/pay
 //   { step: "prepare", machineId, wallet, fare }                          -> { entry, validUntil, challenge }
-//   { step: "submit",  machineId, wallet, fare, entry, validUntil, webauthn } -> { hash, toLender, toOwner }
+//   { step: "submit",  machineId, wallet, fare, entry, validUntil, webauthn } -> { hash, toReserve, toLender, toOwner }
 // fare is in USDC units with 7 decimals (0.4 USDC = "4000000").
 import { json, preparePay, submitPay } from "./_stellar.js";
 

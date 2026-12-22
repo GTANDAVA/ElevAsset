@@ -1,8 +1,9 @@
-// ElevAsset web app: talks to the machine_loan contract on Stellar testnet.
+// ElevAsset web app: talks to the machine_credit contract (v2) on Stellar testnet.
+// Two sides: Operate (pay a machine) and Borrow (pledge a machine, lend to machines).
 // Read-only calls are simulated (free). Writes are signed with Varial (ex-Freighter).
 import {
   Account, Address, BASE_FEE, Contract, TransactionBuilder,
-  nativeToScVal, rpc, scValToNative,
+  nativeToScVal, rpc, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
 import { DAY, DUSK, FILM_LENGTH, MACHINES, NIGHT } from "./machines.js";
 import { isConnected, requestAccess, getNetwork, signTransaction } from "@stellar/freighter-api";
@@ -12,34 +13,43 @@ import { createWallet, passkeySupported, payWithPasskey, savedWallet } from "./p
 // Any address works as the source of a simulation: nothing is signed or sent.
 const NULL_ACCOUNT = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 const UNIT = 10_000_000n; // 7 decimals
+const LEDGERS_PER_DAY = 17_280;
 
 const server = new rpc.Server(RPC_URL);
 const contract = new Contract(CONTRACT_ID);
 const $ = (id) => document.getElementById(id);
 
+// Status of a machine, as the contract returns it (0..4).
 const STATUS = [
-  { label: "On schedule", help: "The lender gets its share of each payment." },
-  { label: "Late", help: "A payment is overdue, but the grace period is still running." },
-  { label: "Seized", help: "What it earns goes to the lender until the overdue amount is paid." },
-  { label: "Repaid", help: "The loan is paid off. Everything it earns goes to the owner." },
+  { key: "free", label: "No loan", help: "After the maintenance reserve, everything it earns goes to the owner." },
+  { key: "current", label: "On schedule", help: "The lender gets its share of each fare. The owner keeps the rest." },
+  { key: "late", label: "Late", help: "A payment is overdue, but the grace period is still running." },
+  { key: "seized", label: "Seized", help: "Fares go to the lender until the overdue amount is paid. The owner cannot use it privately." },
+  { key: "foreclosed", label: "Foreclosed", help: "Too many payments missed: the machine now belongs to the lender. It keeps working." },
 ];
+// Errors of the contract (101-112). The USDC contract's own errors are recognised by their message.
 const ERRORS = {
-  1: "Invalid amount.",
-  2: "Invalid terms (period, grace or share).",
-  3: "No loan for this machine number.",
-  4: "This loan is already fully repaid.",
-  5: "Lender and owner must be two different accounts.",
-  10: "Not enough USDC in this account.",
-  13: "This account has no USDC trustline yet (add USDC in Varial).",
+  101: "Invalid amount.",
+  102: "Invalid terms (period, grace, share or reserve).",
+  103: "No machine with this number.",
+  104: "No offer with this number.",
+  105: "This offer was already taken or cancelled.",
+  106: "This machine already has a loan.",
+  107: "This machine has no loan.",
+  108: "This offer is above the machine's credit limit.",
+  109: "This offer is in another token.",
+  110: "The lender and the owner must be two different accounts.",
+  111: "The machine was foreclosed: it belongs to the lender now.",
+  112: "Not foreclosed yet.",
 };
+// Symbol stored in the contract -> machine of the catalogue.
+const KIND = { robotaxi: "taxi", taxi: "taxi", patrol: "patrol", host: "host", home: "home", housekeeping: "home", waiter: "waiter" };
+const SYMBOL = { taxi: "robotaxi", patrol: "patrol", host: "host", home: "housekeeping", waiter: "waiter" };
+const kindOf = (m) => KIND[m?.kind] ?? "taxi";
 
 let me = null;      // connected address
-let loan = null;    // last loan read
-let status = null;  // last status read
-let lendKind = "taxi"; // machine chosen on the Finance page
-
-// Kind of machine behind a loan: loan 0 is the taxi of the testnet demo, the others are remembered here.
-const kindOf = (id) => (id !== 0 && MACHINES[localStorage.getItem(`kind:${id}`)] ? localStorage.getItem(`kind:${id}`) : "taxi");
+let current = null; // { id, m, loan, status, arrears, controller, limit } of the machine on screen
+let regKind = "taxi";
 
 // ---------- helpers ----------
 const usdc = (v) => (Number(v) / 1e7).toLocaleString("en-US", { maximumFractionDigits: 4 });
@@ -48,12 +58,14 @@ const toUnits = (txt) => {
   return BigInt(i || "0") * UNIT + BigInt((d + "0000000").slice(0, 7));
 };
 const short = (a) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : "");
+const who = (a) => (me && a === me ? "you" : short(a));
 const machineId = () => Number($("machine").value || 0);
 const u32 = (n) => nativeToScVal(n, { type: "u32" });
 const u64 = (n) => nativeToScVal(BigInt(n), { type: "u64" });
 const i128 = (n) => nativeToScVal(BigInt(n), { type: "i128" });
 const addr = (a) => new Address(a).toScVal();
-
+const sym = (s) => xdr.ScVal.scvSymbol(s);
+const minutes = (s) => `${+(Number(s) / 60).toFixed(1)} min`;
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 let toastTimer;
@@ -71,10 +83,14 @@ function log(html, kind = "") {
 }
 
 function explain(err) {
-  const m = String(err?.message || err).match(/Error\(Contract, #(\d+)\)/);
+  const s = String(err?.message || err);
+  if (/balance is not sufficient|insufficient balance/i.test(s)) return "Not enough USDC in this account.";
+  if (/trustline/i.test(s)) return "This account has no USDC trustline yet (add USDC in Varial).";
+  if (/allowance/i.test(s)) return "The lender's allowance is too low or expired: the lender should publish a new offer.";
+  const m = s.match(/Error\(Contract, #(\d+)\)/);
   if (m && ERRORS[m[1]]) return ERRORS[m[1]];
-  if (/User declined|rejected/i.test(String(err))) return "Signature cancelled in Varial.";
-  return String(err?.message || err).slice(0, 220);
+  if (/User declined|rejected/i.test(s)) return "Signature cancelled in Varial.";
+  return s.slice(0, 220);
 }
 
 // ---------- read-only (simulation) ----------
@@ -85,6 +101,23 @@ async function view(method, ...args) {
   const sim = await server.simulateTransaction(tx);
   if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(sim.error || "simulation failed");
   return scValToNative(sim.result.retval);
+}
+const tryView = (method, ...args) => view(method, ...args).catch(() => null);
+
+// The contract has no list: read ids 0, 1, 2… until one is missing.
+async function readAll(method, max = 60) {
+  const out = [];
+  for (let start = 0; start < max; start += 8) {
+    const batch = await Promise.all([...Array(8)].map((_, i) => tryView(method, u32(start + i))));
+    for (const [i, v] of batch.entries()) { if (v === null) return out; out.push({ id: start + i, ...v }); }
+  }
+  return out;
+}
+
+// Open offers whose allowance has not expired yet.
+async function liveOffers() {
+  const [offers, latest] = await Promise.all([readAll("offer"), server.getLatestLedger()]);
+  return { all: offers, open: offers.filter((o) => o.open && (o.expiration_ledger === undefined || o.expiration_ledger > latest.sequence)) };
 }
 
 // ---------- write (signed with Varial) ----------
@@ -106,7 +139,7 @@ async function send(method, args, button) {
     const res = await server.pollTransaction(sent.hash);
     if (res.status !== "SUCCESS") throw new Error(`transaction ${res.status}`);
     log(`<b>${method}</b> confirmed · ${link}`, "ok");
-    return res.returnValue ? scValToNative(res.returnValue) : null;
+    return res.returnValue ? scValToNative(res.returnValue) ?? true : true;
   } catch (e) {
     log(esc(explain(e)), "err");
     return null;
@@ -130,7 +163,7 @@ $("connect").onclick = async () => {
   refresh();
 };
 
-// ---------- live card ----------
+// ---------- live machine card ----------
 function fmtDuration(s) {
   s = Math.max(0, Math.floor(s));
   const two = (n) => String(n).padStart(2, "0");
@@ -139,90 +172,116 @@ function fmtDuration(s) {
   return `${two(Math.floor(s / 60))}:${two(s % 60)}`;
 }
 
+// Same clock as the contract: due dates follow the start, the grace, and how many payments are covered.
 function tick() {
-  if (!loan || status === null) return;
+  const l = current?.loan;
+  $("clock").hidden = !l;
+  if (!l) return;
   const now = Date.now() / 1000;
-  const start = Number(loan.start), period = Number(loan.period_secs), grace = Number(loan.grace_secs);
-  const paidPeriods = Number(BigInt(loan.repaid) / BigInt(loan.installment));
-  const due = start + (paidPeriods + 1) * period;
-  if (status === 3) { $("countdown-label").textContent = "Loan"; $("countdown").textContent = "closed"; return; }
+  const start = Number(l.start), period = Number(l.period_secs), grace = Number(l.grace_secs);
+  const paid = Number(BigInt(l.repaid) / BigInt(l.installment));
+  const due = start + (paid + 1) * period;
+  const foreclose = start + (paid + l.foreclose_after) * period + grace;
   if (now < due) { $("countdown-label").textContent = "Next payment in"; $("countdown").textContent = fmtDuration(due - now); }
   else if (now < due + grace) { $("countdown-label").textContent = "Seizure in"; $("countdown").textContent = fmtDuration(due + grace - now); }
-  else { $("countdown-label").textContent = "Seized for"; $("countdown").textContent = fmtDuration(now - due - grace); }
+  else if (now < foreclose) { $("countdown-label").textContent = "Foreclosure in"; $("countdown").textContent = fmtDuration(foreclose - now); }
+  else { $("countdown-label").textContent = "Foreclosed"; $("countdown").textContent = "now"; }
+}
+
+function nums(pairs) {
+  $("nums").innerHTML = pairs.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join("");
 }
 
 async function refresh() {
   const id = machineId();
   try {
-    const [l, s, a, c] = await Promise.all([
-      view("loan", u32(id)), view("status", u32(id)), view("arrears", u32(id)), view("controller", u32(id)),
+    const m = await view("machine", u32(id));
+    const [s, a, c, lim, l] = await Promise.all([
+      view("status", u32(id)), view("arrears", u32(id)), view("controller", u32(id)), view("credit_limit", u32(id)),
+      m.pledged ? view("loan", u32(id)) : null,
     ]);
-    loan = l; status = Number(s);
-    const st = STATUS[status];
-    $("card").dataset.status = status;
+    current = { id, m, loan: l, status: Number(s), arrears: a, controller: c, limit: lim };
+    const st = STATUS[current.status];
+    $("card").dataset.status = st.key;
     $("badge").textContent = st.label;
     $("badge-help").textContent = st.help;
-    $("book-title").textContent = `${MACHINES[kindOf(id)].name} #${id}`;
+    $("book-title").textContent = `${MACHINES[kindOf(m)].name} #${id}`;
     $("book-state").textContent = st.label;
-    $("book-repaid").textContent = `${usdc(l.repaid)} of ${usdc(l.total_due)} USDC`;
-    const who = c === l.lender ? "Lender" : "Owner";
-    $("controller").innerHTML = `${who} <small>${me && c === me ? "you" : short(c)}</small>`;
-    $("repaid").textContent = usdc(l.repaid);
-    $("total").textContent = usdc(l.total_due);
-    $("arrears").textContent = usdc(a);
-    $("installment").textContent = usdc(l.installment);
-    $("period").textContent = `${Number(l.period_secs) / 60} min`;
-    $("share").textContent = `${l.share_bps / 100}%`;
-    // The road is the loan: the taxi stands at what is repaid, the flag at what should be repaid by now.
-    const pct = (v) => Math.min(100, (Number(v) / Number(l.total_due)) * 100);
-    const at = pct(l.repaid), should = pct(l.repaid + a);
-    $("bar").style.width = $("cab").style.left = $("gap").style.left = `${at}%`;
-    $("gap").style.width = `${should - at}%`;
-    $("flag").hidden = a === 0n;
-    $("flag").style.left = `${should}%`;
-    $("flag").classList.toggle("left", should < 25);
+    $("book-repaid").textContent = l ? `${usdc(l.repaid)} of ${usdc(l.total_due)} USDC repaid` : `${usdc(m.earned)} USDC earned`;
+    const control = `${c === m.owner ? "Owner" : "Lender"} <small>${who(c)}</small>`;
+    $("track").hidden = !l;
+    if (l) {
+      nums([
+        ["Repaid", `${usdc(l.repaid)} <small>of ${usdc(l.total_due)} USDC</small>`],
+        ["Overdue", `${usdc(a)} <small>USDC</small>`],
+        ["Each payment", `${usdc(l.installment)} <small>every ${minutes(l.period_secs)}</small>`],
+        ["Lender share", `${l.share_bps / 100}% <small>after ${m.reserve_bps / 100}% upkeep</small>`],
+        ["In control", control],
+      ]);
+      // The road is the loan: the dot stands at what is repaid, the flag at what should be repaid by now.
+      const pct = (v) => Math.min(100, (Number(v) / Number(l.total_due)) * 100);
+      const at = pct(l.repaid), should = pct(l.repaid + a);
+      $("bar").style.width = $("cab").style.left = $("gap").style.left = `${at}%`;
+      $("gap").style.width = `${should - at}%`;
+      $("flag").hidden = a === 0n;
+      $("flag").style.left = `${should}%`;
+      $("flag").classList.toggle("left", should < 25);
+    } else {
+      nums([
+        ["Earned", `${usdc(m.earned)} <small>USDC</small>`],
+        ["Rides", `${m.rides}`],
+        ["Maintenance", `${m.reserve_bps / 100}% <small>of each fare</small>`],
+        ["Credit limit", `${usdc(lim)} <small>USDC</small>`],
+        ["Owner", control],
+      ]);
+    }
     $("updated").textContent = `Updated ${new Date().toLocaleTimeString()}`;
+    dress();
     tick();
     preview();
+    machinePanels();
   } catch (e) {
-    loan = null; status = null;
+    current = null;
     delete $("card").dataset.status;
-    $("countdown-label").textContent = "Next payment";
     $("badge").textContent = "Not available";
     $("badge-help").textContent = explain(e);
-    for (const k of ["repaid", "total", "arrears", "installment", "period", "share", "controller", "countdown", "book-state", "book-repaid"]) $(k).textContent = "–";
-    $("book-title").textContent = `${MACHINES[kindOf(id)].name} #${id}`;
-    $("bar").style.width = $("gap").style.width = $("cab").style.left = "0";
-    $("flag").hidden = true;
+    $("track").hidden = true;
+    nums([]);
+    for (const k of ["book-state", "book-repaid"]) $(k).textContent = "–";
+    $("book-title").textContent = `Machine #${id}`;
     $("updated").textContent = $("preview").innerHTML = "";
+    tick();
+    machinePanels();
   }
+  if (page === "garage") showMine();
+  if (page === "lend") showOffers();
 }
 
-// Two blocks whose widths are the real split of the fare.
-function fillFare(elL, elO, toLender, toOwner) {
-  for (const [el, v, who] of [[elL, toLender, "to the lender"], [elO, toOwner, "to the owner"]]) {
-    el.style.flexGrow = Number(v); // units, so the two blocks always fill the row
+// Three blocks whose widths are the real split of the fare.
+function fillFare([elR, elL, elO], toReserve, toLender, toOwner) {
+  for (const [el, v, w] of [[elR, toReserve, "maintenance"], [elL, toLender, "to the lender"], [elO, toOwner, "to the owner"]]) {
+    el.style.flexGrow = Number(v); // units, so the blocks always fill the row
     el.classList.toggle("none", Number(v) === 0);
-    el.innerHTML = Number(v) === 0 ? "" : `<b>${usdc(v)}</b><small>${who}</small>`;
+    el.innerHTML = Number(v) === 0 ? "" : `<b>${usdc(v)}</b><small>${w}</small>`;
   }
 }
+const fareRow = () => '<div class="fare"><div class="to-r"></div><div class="to-l"></div><div class="to-o"></div></div>';
 
 async function preview() {
   const fare = $("fare").value;
-  if (!loan || !(Number(fare) > 0)) { $("preview").innerHTML = ""; return; }
+  if (!current || !(Number(fare) > 0)) { $("preview").innerHTML = ""; return; }
   try {
     const p = await view("preview_ride", u32(machineId()), i128(toUnits(fare)));
-    $("preview").innerHTML = '<div class="fare"><div class="to-l"></div><div class="to-o"></div></div>';
-    const [l, o] = $("preview").firstChild.children;
-    fillFare(l, o, p.to_lender, p.to_borrower);
+    $("preview").innerHTML = fareRow();
+    fillFare($("preview").firstChild.children, p.to_reserve, p.to_lender, p.to_owner);
   } catch (e) { $("preview").textContent = explain(e); }
 }
 
-// ---------- actions ----------
+// ---------- operate: pay a machine ----------
 $("pay").onclick = () =>
   send("pay_ride", [u32(machineId()), addr(me || NULL_ACCOUNT), i128(toUnits($("fare").value))], $("pay"));
 
-// ---------- pay with a passkey (no wallet app, no XLM: the server pays the network fee) ----------
+// Pay with a passkey: no wallet app, no XLM (the server pays the network fee).
 async function balanceOf(address) {
   const source = new Account(NULL_ACCOUNT, "0");
   const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
@@ -247,7 +306,7 @@ $("pay-passkey").onclick = async () => {
     }
     log("Approve the payment with your passkey…");
     const r = await payWithPasskey(machineId(), toUnits($("fare").value));
-    log(`Paid with a passkey · ${usdc(r.toLender)} to the lender, ${usdc(r.toOwner)} to the owner · <a href="${EXPERT}/tx/${r.hash}" target="_blank" rel="noopener">${r.hash.slice(0, 10)}…</a>`, "ok");
+    log(`Paid with a passkey · ${usdc(r.toReserve)} maintenance, ${usdc(r.toLender)} lender, ${usdc(r.toOwner)} owner · <a href="${EXPERT}/tx/${r.hash}" target="_blank" rel="noopener">${r.hash.slice(0, 10)}…</a>`, "ok");
   } catch (e) {
     const msg = e.name === "NotAllowedError" ? "Passkey cancelled." : explain(e.code ? `Error(Contract, #${e.code})` : e);
     log(esc(msg), "err");
@@ -259,122 +318,201 @@ $("pay-passkey").onclick = async () => {
 };
 // The QR on the machine: the same page, for this machine, on the visitor's phone.
 async function showQr() {
-  const url = `${location.origin}/#ride/${kindOf(machineId())}/${machineId()}`;
+  const url = `${location.origin}/#ride/${current ? kindOf(current.m) : "taxi"}/${machineId()}`;
   $("qr-link").href = url;
   $("qr-link").innerHTML = await QRCode.toString(url, { type: "svg", margin: 1, color: { dark: "#1d232b", light: "#ffffff" } });
 }
 
-$("repay").onclick = () =>
-  send("repay", [u32(machineId()), i128(toUnits($("r-amount").value))], $("repay"));
+// ---------- borrow: register, my machines ----------
+const kinds = Object.entries(MACHINES);
+$("reg-kinds").innerHTML = kinds.map(([k, m]) => `<button type="button" data-reg="${k}">${m.name}</button>`).join("");
+function pickReg(k) {
+  regKind = k;
+  document.querySelectorAll("[data-reg]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.reg === k));
+}
+document.querySelectorAll("[data-reg]").forEach((b) => (b.onclick = () => pickReg(b.dataset.reg)));
+pickReg("taxi");
 
-$("lend").onclick = async () => {
-  const borrower = $("l-borrower").value.trim();
-  if (!/^G[A-Z2-7]{55}$/.test(borrower)) { log("Enter the owner's G… address.", "err"); return; }
-  if (!deal()) { log("Check the loan terms first.", "err"); return; }
-  const id = await send("create_loan", [
-    addr(me || NULL_ACCOUNT), addr(borrower), addr(USDC_SAC),
-    i128(toUnits($("l-principal").value)), i128(toUnits($("l-total").value)), i128(toUnits($("l-installment").value)),
-    u64(Math.round(Number($("l-period").value) * 60)), u64(Math.round(Number($("l-grace").value) * 60)),
-    u32(Math.round(Number($("l-share").value) * 100)),
-  ], $("lend"));
+$("register").onclick = async () => {
+  const pct = Number($("reg-reserve").value);
+  if (!(pct >= 0 && pct <= 30)) { log("The maintenance reserve must be between 0 and 30%.", "err"); return; }
+  const to = $("reg-reserve-to").value.trim() || me;
+  if (me && !/^[GC][A-Z2-7]{55}$/.test(to)) { log("Enter a valid G… address for the reserve, or leave it empty.", "err"); return; }
+  const id = await send("register_machine", [addr(me || NULL_ACCOUNT), sym(SYMBOL[regKind]), addr(USDC_SAC), addr(to || NULL_ACCOUNT), u32(Math.round(pct * 100))], $("register"));
   if (id !== null) {
-    localStorage.setItem(`kind:${id}`, lendKind);
-    $("machine").value = id;
-    log(`${MACHINES[lendKind].name} <b>#${id}</b> financed.`, "ok");
-    location.hash = `ride/${lendKind}/${id}`; // this link shows the right machine on another device too
-    refresh();
+    log(`${MACHINES[regKind].name} <b>#${id}</b> registered. Share its QR code to get paid.`, "ok");
+    location.hash = `machine/${id}`;
   }
 };
 
-// ---------- loan terms in one sentence (same rules as the contract) ----------
-const TERMS = ["l-principal", "l-total", "l-installment", "l-period", "l-grace", "l-share"];
+async function showMine() {
+  if (!me) { $("mine").innerHTML = '<p class="muted">Connect Varial to see your machines.</p>'; return; }
+  const all = await readAll("machine");
+  const mine = all.filter((m) => m.owner === me);
+  if (!mine.length) { $("mine").innerHTML = '<p class="muted">No machine yet. Register one below.</p>'; return; }
+  const rows = await Promise.all(mine.map(async (m) => {
+    const [s, lim] = await Promise.all([tryView("status", u32(m.id)), tryView("credit_limit", u32(m.id))]);
+    const st = STATUS[Number(s ?? 0)], k = MACHINES[kindOf(m)];
+    return `<a class="mini" href="#machine/${m.id}" style="--photo:url(${k.photo})" data-status="${st.key}">
+      <span class="mini-photo"></span>
+      <span><b>${k.name} #${m.id}</b><small class="pill">${st.label}</small></span>
+      <span><small>Earned</small>${usdc(m.earned)} USDC · ${m.rides} rides</span>
+      <span><small>${m.pledged ? "Pledged" : "Can borrow"}</small>${m.pledged ? "loan running" : `${usdc(lim ?? 0)} USDC`}</span>
+    </a>`;
+  }));
+  $("mine").innerHTML = rows.join("");
+}
+
+// The machine page: what I can do with it right now.
+let offersCache = [];
+async function machinePanels() {
+  if (page !== "machine") return;
+  const c = current;
+  const mineNow = !!(c && me && c.m.owner === me);
+  $("repay-panel").hidden = !(c?.loan && me && c.loan.borrower === me && c.status !== 4);
+  $("settle-panel").hidden = !(c?.status === 4);
+  $("credit-panel").hidden = !c || !!c.loan;
+  if (!c || c.loan) return;
+  $("credit-line").innerHTML = `This ${MACHINES[kindOf(c.m)].one} earned <b>${usdc(c.m.earned)} USDC</b> in ${c.m.rides} rides. It can borrow up to <b>${usdc(c.limit)} USDC</b> now.`;
+  $("credit-sub").textContent = mineNow ? "Pick an offer up to its credit limit. The USDC goes straight to you." : "Only its owner can pledge it. Connect the owner's account.";
+  offersCache = (await liveOffers()).open;
+  const fits = offersCache.filter((o) => o.token === USDC_SAC && o.lender !== c.m.owner);
+  if (!fits.length) { $("offers-for-me").innerHTML = '<p class="muted">No open offer yet. A lender can publish one in <a href="#lend">Lend</a>.</p>'; return; }
+  $("offers-for-me").innerHTML = fits.map((o) => offerCard(o, BigInt(o.principal) <= BigInt(c.limit) && mineNow
+    ? `<button class="btn primary" data-accept="${o.id}">Borrow ${usdc(o.principal)} USDC</button>`
+    : `<span class="subline">${BigInt(o.principal) > BigInt(c.limit) ? "Above its credit limit" : "Owner only"}</span>`)).join("");
+  document.querySelectorAll("[data-accept]").forEach((b) => (b.onclick = async () => {
+    const ok = await send("borrow", [u32(c.id), u32(Number(b.dataset.accept))], b);
+    if (ok !== null) log(`Borrowed. Your ${MACHINES[kindOf(c.m)].one} now repays the loan with its fares.`, "ok");
+  }));
+}
+
+function offerCard(o, action) {
+  const count = Math.ceil(Number(o.total_due) / Number(o.installment));
+  return `<div class="offer">
+    <div><b>${usdc(o.principal)} USDC</b><small>Offer #${o.id} · from ${who(o.lender)}</small></div>
+    <div><small>Pay back</small>${usdc(o.total_due)} in ${count} × ${usdc(o.installment)}, every ${minutes(o.period_secs)}</div>
+    <div><small>Lender share</small>${o.share_bps / 100}% of each fare · grace ${minutes(o.grace_secs)}</div>
+    <div><small>Machine to lender after</small>${o.foreclose_after} missed payments</div>
+    <div class="offer-act">${action}</div>
+  </div>`;
+}
+
+$("repay").onclick = () => send("repay", [u32(machineId()), i128(toUnits($("r-amount").value))], $("repay"));
+$("settle").onclick = () => send("settle_foreclosure", [u32(machineId())], $("settle"));
+
+// ---------- lend: publish an offer, my offers and loans ----------
+$("lend").onclick = async () => {
+  if (!deal()) { log("Check the offer terms first.", "err"); return; }
+  const latest = (await server.getLatestLedger()).sequence;
+  const id = await send("publish_offer", [
+    addr(me || NULL_ACCOUNT), addr(USDC_SAC),
+    i128(toUnits($("l-principal").value)), i128(toUnits($("l-total").value)), i128(toUnits($("l-installment").value)),
+    u64(Math.round(Number($("l-period").value) * 60)), u64(Math.round(Number($("l-grace").value) * 60)),
+    u32(Math.round(Number($("l-share").value) * 100)), u32(Math.round(Number($("l-foreclose").value))),
+    u32(latest + 7 * LEDGERS_PER_DAY),
+  ], $("lend"));
+  if (id !== null) log(`Offer <b>#${id}</b> published. It is visible to every machine owner.`, "ok");
+};
+
+async function showOffers() {
+  const [{ open }, machines] = await Promise.all([liveOffers(), readAll("machine")]);
+  $("all-offers").innerHTML = open.length ? open.map((o) => offerCard(o, "")).join("") : '<p class="muted">No open offer right now.</p>';
+  if (!me) { $("my-offers").innerHTML = '<p class="muted">Connect Varial to see your offers.</p>'; return; }
+  const loans = (await Promise.all(machines.filter((m) => m.pledged).map(async (m) => ({ m, l: await tryView("loan", u32(m.id)), s: await tryView("status", u32(m.id)) }))))
+    .filter((x) => x.l?.lender === me);
+  const mineOpen = open.filter((o) => o.lender === me);
+  const html = [
+    ...loans.map(({ m, l, s }) => `<a class="mini" href="#machine/${m.id}" style="--photo:url(${MACHINES[kindOf(m)].photo})" data-status="${STATUS[Number(s)].key}">
+      <span class="mini-photo"></span>
+      <span><b>${MACHINES[kindOf(m)].name} #${m.id}</b><small class="pill">${STATUS[Number(s)].label}</small></span>
+      <span><small>Repaid</small>${usdc(l.repaid)} of ${usdc(l.total_due)} USDC</span>
+      <span><small>Borrower</small>${who(l.borrower)}</span>
+    </a>`),
+    ...mineOpen.map((o) => offerCard(o, `<button class="btn" data-cancel="${o.id}">Cancel</button>`)),
+  ];
+  $("my-offers").innerHTML = html.length ? html.join("") : '<p class="muted">No offer or loan yet.</p>';
+  document.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = () => send("cancel_offer", [u32(Number(b.dataset.cancel))], b)));
+}
+
+// Offer terms in one sentence (same rules as the contract).
+const TERMS = ["l-principal", "l-total", "l-installment", "l-period", "l-grace", "l-share", "l-foreclose"];
 function deal() {
-  const [p, t, i, per, g, sh] = TERMS.map((id) => Number($(id).value));
+  const [p, t, i, per, g, sh, fc] = TERMS.map((id) => Number($(id).value));
   let bad = "";
   if (!(p > 0)) bad = "Enter the amount you lend.";
   else if (t < p) bad = "You get back less than you lend.";
   else if (!(i > 0) || i > t) bad = "Each payment must be above 0 and no more than the total you get back.";
   else if (!(per > 0) || g < 0 || g >= per) bad = "The grace must be shorter than the time between two payments.";
   else if (!(sh > 0) || sh > 100) bad = "Your share must be above 0 and no more than 100%.";
+  else if (!(fc >= 2) || !Number.isInteger(fc)) bad = "Foreclosure needs at least 2 missed payments.";
   const count = Math.ceil(t / i - 1e-9);
   $("deal").classList.toggle("bad", !!bad);
-  $("deal").textContent = bad || `You earn ${+(t - p).toFixed(4)} USDC once the loan is repaid, in ${count} ${count > 1 ? "payments" : "payment"}. If one is more than ${g} min late, the ${MACHINES[lendKind].one} is seized.`;
+  $("deal").textContent = bad || `You earn ${+(t - p).toFixed(4)} USDC, in ${count} ${count > 1 ? "payments" : "payment"}. A payment more than ${g} min late: you get the fares. ${fc} missed: the machine is yours.`;
   return !bad;
 }
 TERMS.forEach((id) => ($(id).oninput = deal));
+deal();
 
-// ---------- machines: catalogue and choice on the Finance page ----------
-const kinds = Object.entries(MACHINES);
+// ---------- machines catalogue ----------
 $("fleet").innerHTML = kinds.map(([k, m]) => `
   <article class="unit" style="--photo:url(${m.photo});--at:${m.at}">
     <div><h2>${m.name}</h2><p>${m.does}</p></div>
     <div class="unit-foot">
       <p class="cost"><b>${m.price}</b><a href="${m.source}" target="_blank" rel="noopener">${m.extra}</a></p>
-      <a class="btn primary" href="#lend/${k}">Finance it</a>
+      <a class="btn primary" href="#garage/${k}">Register one</a>
     </div>
   </article>`).join("");
-$("lend-kinds").innerHTML = kinds.map(([k, m]) => `<button type="button" data-kind="${k}">${m.name}</button>`).join("");
-function pickKind(k) {
-  lendKind = k;
-  document.querySelectorAll("[data-kind]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.kind === k));
-  deal();
-}
-document.querySelectorAll("[data-kind]").forEach((b) => (b.onclick = () => pickKind(b.dataset.kind)));
-pickKind("taxi");
 
-// ---------- discover: the same fare in the four situations ----------
+// ---------- discover: the same fare in five situations ----------
 const CASES = [
-  [1_200_000, 2_800_000, "The taxi is up to date. The lender gets its 30% share and the owner keeps the rest."],
-  [1_200_000, 2_800_000, "A payment was missed, but the grace period is still running. Nothing changes yet."],
-  [1_760_000, 2_240_000, "The grace period is over. The overdue 0.08 goes to the lender first, then 30% of what is left."],
-  [0, 4_000_000, "The loan is paid off. The whole fare goes to the owner."],
+  [400_000, 0, 3_600_000, "No loan: 10% goes to maintenance, the owner keeps the rest."],
+  [400_000, 1_080_000, 2_520_000, "A loan runs on schedule. The lender gets its 30% share of what is left after maintenance."],
+  [400_000, 1_640_000, 1_960_000, "Seized: the overdue 0.08 goes to the lender first, then 30% of the rest. The owner loses private use."],
+  [400_000, 3_600_000, 0, "Foreclosed after 3 missed payments: the machine is the lender's now. It keeps earning, for its new owner."],
+  [400_000, 0, 3_600_000, "The loan is paid off. The machine is free and can borrow again."],
 ];
 const caseButtons = document.querySelectorAll("[data-case]");
 function showCase(n) {
   caseButtons.forEach((b) => b.setAttribute("aria-pressed", Number(b.dataset.case) === n));
-  fillFare($("case-l"), $("case-o"), CASES[n][0], CASES[n][1]);
-  $("case-text").textContent = CASES[n][2];
+  fillFare([$("case-r"), $("case-l"), $("case-o")], ...CASES[n].slice(0, 3));
+  $("case-text").textContent = CASES[n][3];
 }
 caseButtons.forEach((b) => (b.onclick = () => showCase(Number(b.dataset.case))));
-showCase(0);
+showCase(1);
 document.querySelectorAll("[data-tx]").forEach((a) => { a.href = `${EXPERT}/tx/${a.dataset.tx}`; a.target = "_blank"; a.rel = "noopener"; });
 
 // ---------- pages and menu ----------
-const PAGES = ["discover", "machines", "ride", "lend", "owner", "judges"];
+const PAGES = ["discover", "machines", "ride", "garage", "machine", "lend", "judges"];
 let page = "discover";
 // Words and photo of the live pages follow the kind of machine.
 function dress() {
-  const id = machineId(), k = kindOf(id), m = MACHINES[k];
-  $("kind").value = k;
-  $("kind").disabled = id === 0;
+  const k = current ? kindOf(current.m) : "taxi", m = MACHINES[k];
   $("photo").style.backgroundImage = `url(${m.photo})`;
   $("photo").style.setProperty("--at", m.at);
-  $("live-title").textContent = page === "owner" ? `My ${m.one}` : m.title;
-  $("live-sub").textContent = page === "owner" ? "Its work repays the loan for you" : m.sub;
+  const owner = page === "machine";
+  $("live-title").textContent = owner ? `${m.name} #${machineId()}` : m.title;
+  $("live-sub").textContent = owner ? (current?.loan ? "Its fares repay the loan" : "Its work is its credit history") : m.sub;
   $("pay-title").textContent = m.pay;
   $("pay").textContent = m.button;
-  if (page === "ride") { showQr(); showPasskeyWallet(); }
 }
-// #lend/waiter picks a machine, #ride/waiter/3 opens loan 3 as a restaurant robot.
+// #ride/taxi/3 and #machine/3 open machine 3; #garage/waiter picks a kind to register.
 function route() {
-  const [name, kind, id] = location.hash.slice(1).split("/");
-  page = PAGES.includes(name) ? name : "discover";
-  if (Object.hasOwn(MACHINES, kind ?? "")) {
-    if (page === "lend") pickKind(kind);
-    else if (/^\d{1,9}$/.test(id ?? "")) {
-      if (Number(id) !== 0) localStorage.setItem(`kind:${Number(id)}`, kind);
-      if (machineId() !== Number(id)) { $("machine").value = Number(id); refresh(); }
-    }
-  }
+  const parts = location.hash.slice(1).split("/");
+  page = PAGES.includes(parts[0]) ? parts[0] : "discover";
+  const id = parts.find((p, i) => i > 0 && /^\d{1,9}$/.test(p));
+  if (page === "garage" && Object.hasOwn(MACHINES, parts[1] ?? "")) pickReg(parts[1]);
+  if (id !== undefined && machineId() !== Number(id)) $("machine").value = Number(id);
   document.querySelectorAll("[data-page]").forEach((p) => (p.hidden = !p.dataset.page.split(" ").includes(page)));
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === page));
-  dress();
+  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav.split(" ").includes(page)));
   document.querySelector("aside").classList.remove("open");
   $("menu-btn").setAttribute("aria-expanded", "false");
   scrollTo(0, 0);
+  dress();
+  if (page === "ride") { showQr(); showPasskeyWallet(); }
+  refresh();
 }
 addEventListener("hashchange", route);
-route();
 $("menu-btn").onclick = () => $("menu-btn").setAttribute("aria-expanded", document.querySelector("aside").classList.toggle("open"));
 
 // ---------- motion: hero video, blocks rising in ----------
@@ -415,17 +553,16 @@ showScene();
 const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
   if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); }
 }), { rootMargin: "0px 0px -8% 0px" });
-document.querySelectorAll(".block, .tiles figure, .trip li, .unit").forEach((el) => { el.classList.add("rise"); seen.observe(el); });
+document.querySelectorAll(".block, .tiles figure, .trip li, .unit, .steps li").forEach((el) => { el.classList.add("rise"); seen.observe(el); });
 setMotion();
 
 // ---------- loop ----------
 $("refresh").onclick = refresh;
-$("machine").onchange = () => { dress(); refresh(); };
-$("kind").onchange = () => { localStorage.setItem(`kind:${machineId()}`, $("kind").value); dress(); refresh(); };
+$("machine").onchange = () => { if (page === "ride") showQr(); refresh(); };
 $("fare").oninput = preview;
 $("contract-link").href = `${EXPERT}/contract/${CONTRACT_ID}`;
 $("contract-link").textContent = CONTRACT_ID;
 
-refresh();
+route();
 setInterval(tick, 1000);
-setInterval(refresh, 10_000);
+setInterval(() => { if (!document.hidden) refresh(); }, 15_000);
