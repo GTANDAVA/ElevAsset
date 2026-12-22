@@ -142,6 +142,11 @@
             <div><h2 id="pay-title">Pay the fare</h2><p class="muted">The contract splits it at once</p></div>
             <div id="preview"></div>
             <div class="row"><label class="field big"><input id="fare" type="number" step="0.01" min="0.01" value="0.4" aria-label="Price in USDC" /><span>USDC</span></label><button id="pay" class="btn primary lg">Pay ride</button></div>
+            <div class="row passkey"><button id="pay-passkey" class="btn clear lg">Pay with a passkey</button><span class="subline" id="passkey-info">Face, fingerprint or phone PIN. No wallet app, no XLM.</span></div>
+          </div>
+          <div class="panel qr">
+            <div><h2>Scan to pay</h2><p class="muted">The sticker on the machine. Open it on your phone and pay with a passkey.</p></div>
+            <a id="qr-link" class="qr-code" target="_blank" rel="noopener" aria-label="Link to pay this machine"></a>
           </div>
         </section>
 

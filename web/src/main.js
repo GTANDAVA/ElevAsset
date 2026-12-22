@@ -1,17 +1,14 @@
 // ElevAsset web app: talks to the machine_loan contract on Stellar testnet.
 // Read-only calls are simulated (free). Writes are signed with Varial (ex-Freighter).
 import {
-  Account, Address, BASE_FEE, Contract, Networks, TransactionBuilder,
+  Account, Address, BASE_FEE, Contract, TransactionBuilder,
   nativeToScVal, rpc, scValToNative,
 } from "@stellar/stellar-sdk";
 import { DAY, DUSK, FILM_LENGTH, MACHINES, NIGHT } from "./machines.js";
 import { isConnected, requestAccess, getNetwork, signTransaction } from "@stellar/freighter-api";
-
-const CONTRACT_ID = "CBKAIMGK4V5V3PDCBELO3OQVCB2UTGZHM7CKHG7ZHT3JCBA3KCSTQVUC";
-const USDC_SAC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
-const RPC_URL = "https://soroban-testnet.stellar.org";
-const PASSPHRASE = Networks.TESTNET;
-const EXPERT = "https://stellar.expert/explorer/testnet";
+import QRCode from "qrcode";
+import { CONTRACT_ID, EXPLORER as EXPERT, PASSPHRASE, RPC_URL, USDC_SAC } from "./config.js";
+import { createWallet, passkeySupported, payWithPasskey, savedWallet } from "./passkey.js";
 // Any address works as the source of a simulation: nothing is signed or sent.
 const NULL_ACCOUNT = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 const UNIT = 10_000_000n; // 7 decimals
@@ -225,6 +222,48 @@ async function preview() {
 $("pay").onclick = () =>
   send("pay_ride", [u32(machineId()), addr(me || NULL_ACCOUNT), i128(toUnits($("fare").value))], $("pay"));
 
+// ---------- pay with a passkey (no wallet app, no XLM: the server pays the network fee) ----------
+async function balanceOf(address) {
+  const source = new Account(NULL_ACCOUNT, "0");
+  const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
+    .addOperation(new Contract(USDC_SAC).call("balance", addr(address))).setTimeout(30).build();
+  const sim = await server.simulateTransaction(tx);
+  return rpc.Api.isSimulationSuccess(sim) ? scValToNative(sim.result.retval) : 0n;
+}
+async function showPasskeyWallet() {
+  const w = savedWallet();
+  if (!passkeySupported()) { $("pay-passkey").disabled = true; $("passkey-info").textContent = "This browser has no passkeys."; return; }
+  if (!w) { $("passkey-info").textContent = "Face, fingerprint or phone PIN. No wallet app, no XLM. A new passkey gets 1 test USDC."; return; }
+  $("passkey-info").innerHTML = `Your passkey wallet <a href="${EXPERT}/contract/${w.address}" target="_blank" rel="noopener" class="mono">${short(w.address)}</a> · ${usdc(await balanceOf(w.address))} USDC`;
+}
+$("pay-passkey").onclick = async () => {
+  const b = $("pay-passkey");
+  b.disabled = true;
+  try {
+    if (!savedWallet()) {
+      log("Create your passkey, then wait a few seconds for your wallet…");
+      const w = await createWallet();
+      log(`Passkey wallet ready <span class="mono">${short(w.address)}</span> with 1 test USDC.`, "ok");
+    }
+    log("Approve the payment with your passkey…");
+    const r = await payWithPasskey(machineId(), toUnits($("fare").value));
+    log(`Paid with a passkey · ${usdc(r.toLender)} to the lender, ${usdc(r.toOwner)} to the owner · <a href="${EXPERT}/tx/${r.hash}" target="_blank" rel="noopener">${r.hash.slice(0, 10)}…</a>`, "ok");
+  } catch (e) {
+    const msg = e.name === "NotAllowedError" ? "Passkey cancelled." : explain(e.code ? `Error(Contract, #${e.code})` : e);
+    log(esc(msg), "err");
+  } finally {
+    b.disabled = false;
+    refresh();
+    showPasskeyWallet();
+  }
+};
+// The QR on the machine: the same page, for this machine, on the visitor's phone.
+async function showQr() {
+  const url = `${location.origin}/#ride/${kindOf(machineId())}/${machineId()}`;
+  $("qr-link").href = url;
+  $("qr-link").innerHTML = await QRCode.toString(url, { type: "svg", margin: 1, color: { dark: "#1d232b", light: "#ffffff" } });
+}
+
 $("repay").onclick = () =>
   send("repay", [u32(machineId()), i128(toUnits($("r-amount").value))], $("repay"));
 
@@ -314,6 +353,7 @@ function dress() {
   $("live-sub").textContent = page === "owner" ? "Its work repays the loan for you" : m.sub;
   $("pay-title").textContent = m.pay;
   $("pay").textContent = m.button;
+  if (page === "ride") { showQr(); showPasskeyWallet(); }
 }
 // #lend/waiter picks a machine, #ride/waiter/3 opens loan 3 as a restaurant robot.
 function route() {

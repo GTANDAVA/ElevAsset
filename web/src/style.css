@@ -203,3 +203,11 @@ figcaption { padding-top: 18px; color: var(--muted); } figcaption b { display: b
   .seg { border-radius: 22px; } .seg button { padding: 10px 13px; }
 }
 .still *, .still *::before { animation: none !important; transition: none !important; } .still .rise { opacity: 1; transform: none; }
+
+/* passkey payment and the QR sticker of the machine */
+.row.passkey { margin-top: -8px; }
+.row.passkey .btn { border: 1px solid rgba(29, 35, 43, .14); }
+.panel.qr { flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; }
+.qr-code { display: block; width: 148px; flex: none; padding: 10px; border-radius: 18px; background: #fff; box-shadow: 0 10px 30px rgba(29, 35, 43, .08); }
+.qr-code svg { display: block; width: 100%; height: auto; }
+@media (max-width: 700px) { .panel.qr { flex-direction: column; align-items: flex-start; } }
