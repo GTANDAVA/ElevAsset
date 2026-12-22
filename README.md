@@ -142,7 +142,7 @@ We checked the three contracts against the 23 rules of the community checklist [
 |---|---|---|---|
 | 1 | **Revenue history can be faked.** Anyone can pay their own machine from a second account, even their own passkey wallet, and raise its credit limit. | A lender could lend against fake revenue. | Fares come from the fleet operator's signed ride feed (an oracle). Lenders lend only to machines from approved operators. |
 | 2 | The owner chooses `reserve_to` and `reserve_bps` (max 30 %) at registration. | Up to 30 % of each fare is paid before the lender's share. | Offers carry a maximum reserve, and the reserve goes to an approved maintenance provider. |
-| 3 | A new offer resets the lender's allowance expiry for all their open offers. | An earlier offer can expire sooner or later than published. | The site always publishes with the same far expiry (5 Mar 2027). Later, use one allowance per offer through a small escrow-free sub-account. |
+| 3 | A new offer resets the lender's allowance expiry for all their open offers. | An earlier offer can expire sooner or later than published. | The site always publishes with the same far expiry (5 Mar 2027). Later, the contract keeps one budget per offer and checks it in `borrow`. |
 | 4 | An offer whose allowance expired still shows as open. `borrow` then fails at the token transfer. | No loss, only a confusing error. | Check `expiration_ledger` in `borrow` and hide expired offers in the site. |
 | 5 | A machine can be registered with any token. | No loss for lenders (an offer must use the same token), but a rider could pay in a fake token. | The site lists testnet USDC machines only. In production, use a token allowlist. |
 
