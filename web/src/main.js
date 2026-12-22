@@ -108,7 +108,7 @@ const tryView = (method, ...args) => view(method, ...args).catch(() => null);
 async function readAll(method, max = 60) {
   const out = [];
   for (let start = 0; start < max; start += 8) {
-    const batch = await Promise.all([...Array(8)].map((_, i) => tryView(method, u32(start + i))));
+    const batch = await Promise.all([...Array(8)].map((_, i) => readOne(method, start + i)));
     for (const [i, v] of batch.entries()) { if (v === null) return out; out.push({ id: start + i, ...v }); }
   }
   return out;
@@ -254,7 +254,7 @@ async function refresh() {
     machinePanels();
   }
   if (page === "garage") showMine();
-  if (page === "lend") showOffers();
+  if (page === "lend") showOffers().catch(() => {}); // keep the last list if the network hiccups
 }
 
 // Three blocks whose widths are the real split of the fare.
@@ -391,7 +391,7 @@ function offerCard(o, action) {
   const count = Math.ceil(Number(o.total_due) / Number(o.installment));
   return `<div class="offer">
     <div><b>${usdc(o.principal)} USDC</b><small>Offer #${o.id} · from ${who(o.lender)}</small></div>
-    <div><small>Pay back</small>${usdc(o.total_due)} in ${count} × ${usdc(o.installment)}, every ${minutes(o.period_secs)}</div>
+    <div><span class="big">Repay ${usdc(o.total_due)} USDC <small>(+${usdc(BigInt(o.total_due) - BigInt(o.principal))} interest, ${Math.round((Number(o.total_due) / Number(o.principal) - 1) * 100)}%)</small></span><span>${count} payments of ${usdc(o.installment)} · one every ${minutes(o.period_secs)}</span></div>
     <div><small>Lender share</small>${o.share_bps / 100}% of each fare · grace ${minutes(o.grace_secs)}</div>
     <div><small>Machine to lender after</small>${o.foreclose_after} missed payments</div>
     <div class="offer-act">${action}</div>
