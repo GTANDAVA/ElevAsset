@@ -11,69 +11,69 @@ But their owners still can't borrow against them.
 ElevAsset changes that: machines that pay off their own loans.
 
 4
-00:00:13,632 --> 00:00:17,752
+00:00:13,632 --> 00:00:17,536
 A rider scans the QR code on the machine and pays with a passkey.
 
 5
-00:00:17,752 --> 00:00:19,781
+00:00:17,536 --> 00:00:19,458
 No wallet app, no crypto to buy.
 
 6
-00:00:19,781 --> 00:00:23,964
+00:00:19,458 --> 00:00:23,421
 The fare is split at once: maintenance, the lender, and the owner.
 
 7
-00:00:23,964 --> 00:00:26,563
+00:00:23,421 --> 00:00:25,884
 And the money never sits in our contract.
 
 8
-00:00:27,963 --> 00:00:33,673
+00:00:27,284 --> 00:00:32,668
 Every ride is also signed by the fleet operator, who confirms it really happened.
 
 9
-00:00:33,673 --> 00:00:36,211
+00:00:32,668 --> 00:00:35,062
 An owner who pays their own machine?
 
 10
-00:00:36,211 --> 00:00:36,775
+00:00:35,062 --> 00:00:35,593
 Refused.
 
 11
-00:00:36,775 --> 00:00:38,960
+00:00:35,593 --> 00:00:37,654
 So the revenue history is real.
 
 12
-00:00:40,360 --> 00:00:45,481
+00:00:39,054 --> 00:00:43,981
 From that proven revenue, the contract computes how much the owner can borrow.
 
 13
-00:00:45,481 --> 00:00:47,319
+00:00:43,981 --> 00:00:45,750
 A lender publishes an offer.
 
 14
-00:00:47,319 --> 00:00:51,979
+00:00:45,750 --> 00:00:50,235
 The owner accepts it in one click, and the money arrives straight away.
 
 15
-00:00:51,979 --> 00:00:55,590
+00:00:50,235 --> 00:00:53,709
 From then on, every ride repays the loan automatically.
 
 16
-00:00:56,990 --> 00:01:00,090
+00:00:55,109 --> 00:00:58,209
 Miss a payment, and the fares go to the lender.
 
 17
-00:01:00,090 --> 00:01:04,312
+00:00:58,209 --> 00:01:02,431
 Miss three, and the machine itself is transferred to the lender.
 
 18
-00:01:04,312 --> 00:01:08,797
+00:01:02,431 --> 00:01:06,916
 No court, no tow truck, no admin: the clock and the contract decide.
 
 19
-00:01:10,197 --> 00:01:17,381
+00:01:08,316 --> 00:01:15,500
 No admin key, no funds held, sixty-eight tests, and one command to verify everything live on Stellar testnet.
 
 20
-00:01:17,381 --> 00:01:21,665
+00:01:15,500 --> 00:01:19,784
 ElevAsset: the machine is the collateral, and the machine repays.
