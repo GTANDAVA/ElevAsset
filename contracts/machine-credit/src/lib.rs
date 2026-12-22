@@ -94,6 +94,8 @@ pub struct Offer {
     pub share_bps: u32,
     /// Unpaid installments (past grace) after which the machine goes to the lender.
     pub foreclose_after: u32,
+    /// Last ledger of the allowance that backs this offer.
+    pub expiration_ledger: u32,
     pub open: bool,
 }
 
@@ -143,19 +145,20 @@ pub struct Split {
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
+/// Codes start at 101 so they never clash with token (SAC) error codes.
 pub enum Error {
-    InvalidAmount = 1,
-    InvalidTerms = 2,
-    MachineNotFound = 3,
-    OfferNotFound = 4,
-    OfferClosed = 5,
-    AlreadyPledged = 6,
-    NotPledged = 7,
-    OverCreditLimit = 8,
-    WrongToken = 9,
-    SameParty = 10,
-    Foreclosed = 11,
-    NotForeclosed = 12,
+    InvalidAmount = 101,
+    InvalidTerms = 102,
+    MachineNotFound = 103,
+    OfferNotFound = 104,
+    OfferClosed = 105,
+    AlreadyPledged = 106,
+    NotPledged = 107,
+    OverCreditLimit = 108,
+    WrongToken = 109,
+    SameParty = 110,
+    Foreclosed = 111,
+    NotForeclosed = 112,
 }
 
 #[contractevent]
@@ -401,12 +404,12 @@ impl MachineCredit {
         {
             return Err(Error::InvalidTerms);
         }
-        token::TokenClient::new(&env, &token).approve(
-            &lender,
-            &env.current_contract_address(),
-            &principal,
-            &expiration_ledger,
-        );
+        // One allowance per (lender, contract): add this offer on top of the
+        // lender's other open offers instead of overwriting them.
+        let tok = token::TokenClient::new(&env, &token);
+        let me = env.current_contract_address();
+        let current = tok.allowance(&lender, &me);
+        tok.approve(&lender, &me, &(current + principal), &expiration_ledger);
         let id: u32 = env
             .storage()
             .instance()
@@ -422,6 +425,7 @@ impl MachineCredit {
             grace_secs,
             share_bps,
             foreclose_after,
+            expiration_ledger,
             open: true,
         };
         put(&env, DataKey::Offer(id), &offer);
@@ -444,12 +448,15 @@ impl MachineCredit {
         }
         offer.open = false;
         put(&env, DataKey::Offer(offer_id), &offer);
-        token::TokenClient::new(&env, &offer.token).approve(
-            &offer.lender,
-            &env.current_contract_address(),
-            &0,
-            &0,
-        );
+        // Take back only this offer's part of the lender's allowance.
+        let tok = token::TokenClient::new(&env, &offer.token);
+        let me = env.current_contract_address();
+        let left = tok.allowance(&offer.lender, &me) - offer.principal;
+        if left > 0 && offer.expiration_ledger >= env.ledger().sequence() {
+            tok.approve(&offer.lender, &me, &left, &offer.expiration_ledger);
+        } else {
+            tok.approve(&offer.lender, &me, &0, &0);
+        }
         OfferCancelled { offer_id }.publish(&env);
         Ok(())
     }

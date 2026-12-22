@@ -433,3 +433,26 @@ fn unknown_ids_are_rejected() {
         Err(Ok(Error::InvalidAmount))
     );
 }
+
+#[test]
+fn several_open_offers_from_one_lender_all_stay_backed() {
+    let s = setup();
+    let a = proven_taxi(&s);
+    let b = proven_taxi(&s);
+    let o1 = offer(&s);
+    let o2 = offer(&s);
+    let o3 = offer(&s);
+    assert_eq!(s.usdc.allowance(&s.lender, &s.c.address), 300 * USDC);
+    s.c.cancel_offer(&o3);
+    assert_eq!(s.usdc.allowance(&s.lender, &s.c.address), 200 * USDC);
+    s.c.borrow(&a, &o1);
+    s.c.borrow(&b, &o2);
+    assert_eq!(s.usdc.allowance(&s.lender, &s.c.address), 0);
+    assert_eq!(s.usdc.balance(&s.lender), 9_800 * USDC);
+}
+
+#[test]
+fn error_codes_do_not_clash_with_token_errors() {
+    assert_eq!(Error::InvalidAmount as u32, 101);
+    assert_eq!(Error::NotForeclosed as u32, 112);
+}
