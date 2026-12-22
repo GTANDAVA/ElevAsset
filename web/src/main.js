@@ -104,6 +104,18 @@ async function view(method, ...args) {
 }
 const tryView = (method, ...args) => view(method, ...args).catch(() => null);
 
+// "Not found" (errors 103, 104) ends the list. Any other failure (network, rate limit) is retried, then thrown,
+// so a hiccup never shows an empty list.
+async function readOne(method, id) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await view(method, u32(id)); } catch (e) {
+      if (/Error\(Contract, #10[34]\)/.test(String(e.message))) return null;
+      if (attempt >= 2) throw e;
+      await new Promise((r) => setTimeout(r, 600));
+    }
+  }
+}
+
 // The contract has no list: read ids 0, 1, 2… until one is missing.
 async function readAll(method, max = 60) {
   const out = [];
@@ -391,7 +403,7 @@ function offerCard(o, action) {
   const count = Math.ceil(Number(o.total_due) / Number(o.installment));
   return `<div class="offer">
     <div><b>${usdc(o.principal)} USDC</b><small>Offer #${o.id} · from ${who(o.lender)}</small></div>
-    <div><span class="big">Repay ${usdc(o.total_due)} USDC <small>(+${usdc(BigInt(o.total_due) - BigInt(o.principal))} interest, ${Math.round((Number(o.total_due) / Number(o.principal) - 1) * 100)}%)</small></span><span>${count} payments of ${usdc(o.installment)} · one every ${minutes(o.period_secs)}</span></div>
+    <div><small>You repay</small><span class="big">${usdc(o.total_due)} USDC*</span></div>
     <div><small>Lender share</small>${o.share_bps / 100}% of each fare · grace ${minutes(o.grace_secs)}</div>
     <div><small>Machine to lender after</small>${o.foreclose_after} missed payments</div>
     <div class="offer-act">${action}</div>
@@ -418,6 +430,8 @@ $("lend").onclick = async () => {
 async function showOffers() {
   const [{ open }, machines] = await Promise.all([liveOffers(), readAll("machine")]);
   $("all-offers").innerHTML = open.length ? open.map((o) => offerCard(o, "")).join("") : '<p class="muted">No open offer right now.</p>';
+  const f = open[0];
+  $("offers-note").textContent = f ? `* ${usdc(f.principal)} borrowed + ${usdc(BigInt(f.total_due) - BigInt(f.principal))} interest, repaid in ${Math.ceil(Number(f.total_due) / Number(f.installment))} payments of ${usdc(f.installment)}, one every ${minutes(f.period_secs)}. Testnet time is sped up: 10 min here = 1 month in real life.` : "";
   if (!me) { $("my-offers").innerHTML = '<p class="muted">Connect Varial to see your offers.</p>'; return; }
   const loans = (await Promise.all(machines.filter((m) => m.pledged).map(async (m) => ({ m, l: await tryView("loan", u32(m.id)), s: await tryView("status", u32(m.id)) }))))
     .filter((x) => x.l?.lender === me);
