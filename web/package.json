@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --port 5180",
     "build": "vite build",
-    "preview": "vite preview --port 5180"
+    "preview": "vite preview --port 5180",
+    "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
     "@stellar/freighter-api": "6.0.1",

@@ -49,6 +49,8 @@ The state is **recomputed from the ledger clock on every call**: no keeper, no a
 
 ## For judges: 5 minutes
 
+**Check the whole deployment in 20 seconds** (read-only, no key): `cd web && npm install && npm run verify`. It checks the 3 contracts (WASM hash, alive until 5 March 2027), the demo machine, the open offers and every transaction linked below, and prints ✅ or ❌.
+
 **No wallet needed (2 min)**
 1. Open https://elevasset.vercel.app/#ride/taxi/0: **Robotaxi #0** of the testnet demo, read live from the contract (state, repaid, overdue, countdown to seizure and foreclosure).
 2. Open **Lend**: the open offers, read from the contract. Open **For judges** for what is real and what is simulated.
@@ -154,7 +156,7 @@ stellar contract build --package machine-credit
 - [x] Web app: Operate (pay, QR, passkey) and Borrow (my machines, credit limit, offers, loan, lend)
 - [x] Pay a ride with a passkey, no wallet app, no XLM
 - [x] Contracts kept alive on testnet until about 5 March 2027
-- [ ] Verification script for judges
+- [x] Verification script for judges (`npm run verify`)
 - [ ] Platform fee (0.5 % of fares, 1 % at signing) in the contract
 
 ## Built with AI assistance
