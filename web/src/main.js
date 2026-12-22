@@ -2,13 +2,13 @@
 // Two sides: Operate (pay a machine) and Borrow (pledge a machine, lend to machines).
 // Read-only calls are simulated (free). Writes are signed with Varial (ex-Freighter).
 import {
-  Account, Address, BASE_FEE, Contract, TransactionBuilder,
-  nativeToScVal, rpc, scValToNative, xdr,
+  Account, Address, BASE_FEE, Contract, Operation, TransactionBuilder,
+  inspectAuthEntry, nativeToScVal, rpc, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
 import { DAY, DUSK, FILM_LENGTH, MACHINES, NIGHT } from "./machines.js";
 import { isConnected, requestAccess, getNetwork, signTransaction } from "@stellar/freighter-api";
 import QRCode from "qrcode";
-import { CONTRACT_ID, EXPLORER as EXPERT, PASSPHRASE, RPC_URL, USDC_SAC } from "./config.js";
+import { CONTRACT_ID, EXPLORER as EXPERT, OPERATOR, PASSPHRASE, RPC_URL, USDC_SAC } from "./config.js";
 import { createWallet, passkeySupported, payWithPasskey, savedWallet } from "./passkey.js";
 // Any address works as the source of a simulation: nothing is signed or sent.
 const NULL_ACCOUNT = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
@@ -41,6 +41,9 @@ const ERRORS = {
   110: "The lender and the owner must be two different accounts.",
   111: "The machine was foreclosed: it belongs to the lender now.",
   112: "Not foreclosed yet.",
+  113: "You own this machine: a ride you pay yourself does not count. Pay from another account or with a passkey.",
+  114: "This offer trusts another fleet operator than this machine's.",
+  115: "This offer has expired.",
 };
 // Symbol stored in the contract -> machine of the catalogue.
 const KIND = { robotaxi: "taxi", taxi: "taxi", patrol: "patrol", host: "host", home: "home", housekeeping: "home", waiter: "waiter" };
@@ -133,13 +136,34 @@ async function liveOffers() {
 }
 
 // ---------- write (signed with Varial) ----------
+// A fare only counts if the machine's fleet operator co-signs it. Simulate once to get the operator's
+// part of the authorization, have the demo operator sign it (/api/attest), and rebuild the transaction with it.
+async function withOperator(account, method, args) {
+  const seq = account.sequenceNumber();
+  const draft = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
+    .addOperation(contract.call(method, ...args)).setTimeout(180).build();
+  const sim = await server.simulateTransaction(draft);
+  if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(sim.error || "simulation failed");
+  log("The fleet operator co-signs the ride…");
+  const auth = await Promise.all((sim.result.auth || []).map(async (entry) => {
+    if (inspectAuthEntry(entry).address !== OPERATOR) return entry;
+    const r = await fetch("/api/attest", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ entry: entry.toXDR("base64") }) });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(body.error || "the operator did not co-sign");
+    return xdr.SorobanAuthorizationEntry.fromXDR(body.entry, "base64");
+  }));
+  return new TransactionBuilder(new Account(me, seq), { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
+    .addOperation(Operation.invokeContractFunction({ contract: CONTRACT_ID, function: method, args, auth })).setTimeout(180).build();
+}
+
 async function send(method, args, button) {
   if (!me) { log("Connect Varial first.", "err"); return null; }
   button.disabled = true;
   try {
     const account = await server.getAccount(me);
-    let tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
-      .addOperation(contract.call(method, ...args)).setTimeout(180).build();
+    let tx = method === "pay_ride" ? await withOperator(account, method, args)
+      : new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
+        .addOperation(contract.call(method, ...args)).setTimeout(180).build();
     tx = await server.prepareTransaction(tx);
     log(`Sign <b>${method}</b> in Varial…`);
     const signed = await signTransaction(tx.toXDR(), { networkPassphrase: PASSPHRASE, address: me });
@@ -350,7 +374,7 @@ $("register").onclick = async () => {
   if (!(pct >= 0 && pct <= 30)) { log("The maintenance reserve must be between 0 and 30%.", "err"); return; }
   const to = $("reg-reserve-to").value.trim() || me;
   if (me && !/^[GC][A-Z2-7]{55}$/.test(to)) { log("Enter a valid G… address for the reserve, or leave it empty.", "err"); return; }
-  const id = await send("register_machine", [addr(me || NULL_ACCOUNT), sym(SYMBOL[regKind]), addr(USDC_SAC), addr(to || NULL_ACCOUNT), u32(Math.round(pct * 100))], $("register"));
+  const id = await send("register_machine", [addr(me || NULL_ACCOUNT), sym(SYMBOL[regKind]), addr(OPERATOR), addr(to || NULL_ACCOUNT), u32(Math.round(pct * 100))], $("register"));
   if (id !== null) {
     log(`${MACHINES[regKind].name} <b>#${id}</b> registered. Share its QR code to get paid.`, "ok");
     location.hash = `machine/${id}`;
@@ -388,7 +412,8 @@ async function machinePanels() {
   $("credit-line").innerHTML = `This ${MACHINES[kindOf(c.m)].one} earned <b>${usdc(c.m.earned)} USDC</b> in ${c.m.rides} rides. It can borrow up to <b>${usdc(c.limit)} USDC</b> now.`;
   $("credit-sub").textContent = mineNow ? "Pick an offer up to its credit limit. The USDC goes straight to you." : "Only its owner can pledge it. Connect the owner's account.";
   offersCache = (await liveOffers()).open;
-  const fits = offersCache.filter((o) => o.token === USDC_SAC && o.lender !== c.m.owner);
+  const fits = offersCache.filter((o) => o.token === USDC_SAC && o.lender !== c.m.owner
+    && o.operator === c.m.operator && c.m.reserve_bps <= o.max_reserve_bps);
   if (!fits.length) { $("offers-for-me").innerHTML = '<p class="muted">No open offer yet. A lender can publish one in <a href="#lend">Lend</a>.</p>'; return; }
   $("offers-for-me").innerHTML = fits.map((o) => offerCard(o, BigInt(o.principal) <= BigInt(c.limit) && mineNow
     ? `<button class="btn primary" data-accept="${o.id}">Borrow ${usdc(o.principal)} USDC</button>`
@@ -422,6 +447,7 @@ $("lend").onclick = async () => {
     i128(toUnits($("l-principal").value)), i128(toUnits($("l-total").value)), i128(toUnits($("l-installment").value)),
     u64(Math.round(Number($("l-period").value) * 60)), u64(Math.round(Number($("l-grace").value) * 60)),
     u32(Math.round(Number($("l-share").value) * 100)), u32(Math.round(Number($("l-foreclose").value))),
+    addr(OPERATOR), u32(Math.round(Number($("l-max-reserve").value) * 100)),
     u32(latest + 7 * LEDGERS_PER_DAY),
   ], $("lend"));
   if (id !== null) log(`Offer <b>#${id}</b> published. It is visible to every machine owner.`, "ok");
