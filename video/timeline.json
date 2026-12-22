@@ -1,41 +1,41 @@
 {
- "total": 82.33,
+ "total": 77.57,
  "scenes": [
   {
    "scene": 1,
    "start": 0,
-   "length": 12.48,
+   "length": 12.53,
    "voice_at": 1.0
   },
   {
    "scene": 2,
-   "start": 12.48,
-   "length": 13.55,
-   "voice_at": 12.98
+   "start": 12.53,
+   "length": 13.29,
+   "voice_at": 12.93
   },
   {
    "scene": 3,
-   "start": 26.02,
-   "length": 11.2,
-   "voice_at": 26.52
+   "start": 25.81,
+   "length": 10.88,
+   "voice_at": 26.21
   },
   {
    "scene": 4,
-   "start": 37.22,
-   "length": 15.79,
-   "voice_at": 37.72
+   "start": 36.7,
+   "length": 15.04,
+   "voice_at": 37.1
   },
   {
    "scene": 5,
-   "start": 53.01,
-   "length": 13.94,
-   "voice_at": 53.51
+   "start": 51.73,
+   "length": 13.05,
+   "voice_at": 52.13
   },
   {
    "scene": 6,
-   "start": 66.95,
-   "length": 15.37,
-   "voice_at": 67.45
+   "start": 64.78,
+   "length": 12.79,
+   "voice_at": 65.18
   }
  ]
 }

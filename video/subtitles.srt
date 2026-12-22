@@ -1,75 +1,79 @@
 1
-00:00:01,000 --> 00:00:04,385
-Robotaxis and robots already earn money, ride after ride.
+00:00:01,000 --> 00:00:04,571
+Robotaxis and robots already earn money, ride after ride!
 
 2
-00:00:04,385 --> 00:00:07,296
+00:00:04,571 --> 00:00:07,642
 But their owners still can't borrow against them.
 
 3
-00:00:07,296 --> 00:00:10,978
+00:00:07,642 --> 00:00:11,527
 ElevAsset changes that: machines that pay off their own loans.
 
 4
-00:00:12,978 --> 00:00:16,731
+00:00:12,927 --> 00:00:16,714
 A rider scans the QR code on the machine and pays with a passkey.
 
 5
-00:00:16,731 --> 00:00:18,578
-No wallet app, no crypto to buy.
+00:00:16,714 --> 00:00:18,578
+No wallet app, no crypto to buy!
 
 6
-00:00:18,578 --> 00:00:22,388
+00:00:18,578 --> 00:00:22,424
 The fare is split at once: maintenance, the lender, and the owner.
 
 7
-00:00:22,388 --> 00:00:24,524
-The money never sits in our contract.
+00:00:22,424 --> 00:00:24,813
+And the money never sits in our contract.
 
 8
-00:00:26,524 --> 00:00:31,209
+00:00:26,213 --> 00:00:31,136
 Every ride is also signed by the fleet operator, who confirms it really happened.
 
 9
-00:00:31,209 --> 00:00:33,927
-An owner who pays their own machine is refused.
+00:00:31,136 --> 00:00:33,324
+An owner who pays their own machine?
 
 10
-00:00:33,927 --> 00:00:35,719
-So the revenue history is real.
+00:00:33,324 --> 00:00:33,811
+Refused.
 
 11
-00:00:37,719 --> 00:00:42,317
-From that proven revenue, the contract computes how much the owner can borrow.
+00:00:33,811 --> 00:00:35,695
+So the revenue history is real.
 
 12
-00:00:42,317 --> 00:00:43,967
-A lender publishes an offer.
+00:00:37,095 --> 00:00:41,679
+From that proven revenue, the contract computes how much the owner can borrow.
 
 13
-00:00:43,967 --> 00:00:48,270
-The owner accepts it with one click, and the money arrives straight away.
+00:00:41,679 --> 00:00:43,325
+A lender publishes an offer.
 
 14
-00:00:48,270 --> 00:00:51,512
-From then on, every ride repays the loan automatically.
+00:00:43,325 --> 00:00:47,498
+The owner accepts it in one click, and the money arrives straight away!
 
 15
-00:00:53,512 --> 00:00:56,647
-Miss a payment, and the fares go to the lender.
+00:00:47,498 --> 00:00:50,731
+From then on, every ride repays the loan automatically.
 
 16
-00:00:56,647 --> 00:01:00,915
-Miss three, and the machine itself is transferred to the lender.
+00:00:52,131 --> 00:00:55,190
+Miss a payment, and the fares go to the lender.
 
 17
-00:01:00,915 --> 00:01:05,450
-No court, no tow truck, no admin: the clock and the contract decide.
+00:00:55,190 --> 00:00:59,356
+Miss three, and the machine itself is transferred to the lender.
 
 18
-00:01:07,450 --> 00:01:15,829
-No admin key, no funds held, sixty-eight tests, and one command to verify everything live on Stellar testnet.
+00:00:59,356 --> 00:01:03,782
+No court, no tow truck, no admin: the clock and the contract decide.
 
 19
-00:01:15,829 --> 00:01:20,825
-ElevAsset: the machine is the collateral, and the machine repays.
+00:01:05,182 --> 00:01:12,316
+No admin key, no funds held, sixty-eight tests, and one command to verify everything live on Stellar testnet.
+
+20
+00:01:12,316 --> 00:01:16,571
+ElevAsset: the machine is the collateral, and the machine repays!
