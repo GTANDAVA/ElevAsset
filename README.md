@@ -125,6 +125,31 @@ Contract ids, WASM hashes and how long each entry stays alive (until about 5 Mar
 
 The demo uses **minutes** instead of days (payment period 10 min, credit horizon 1 h) so judges can see a seizure live. Not audited.
 
+## Security review (22 Dec 2026)
+
+We checked the three contracts against the 23 rules of the community checklist [soroban-common-mistakes](https://github.com/mariaelisaaraya/stellar-security-guide) (auth, re-initialisation, storage and TTL, arithmetic, external calls, errors, events, loops).
+
+**What holds**
+
+- **No admin key, no upgrade.** Nobody can pause, drain or change a contract after deploy. Config is set once in `__constructor`.
+- **Funds never sit in a contract.** Every fare, loan and repayment goes straight from payer to receiver, so there is nothing to steal from the contract.
+- **The right party signs.** The rider signs `pay_ride`, the lender signs `publish_offer` and `cancel_offer`, the owner signs `borrow` and `transfer_machine`, and the borrower signs `repay`. `settle_foreclosure` needs no signature because it only writes down what the clock decided.
+- **Allowances add up.** Several offers from one lender add to one allowance, and cancelling one offer takes back only its share (bug found and fixed on 22 Dec, with a test).
+- **Overflow checks are on** in release builds. Rounding always favours the payer, never the contract. There are no loops over growing lists. Errors are typed (101-112), and every state change emits an event.
+- **Passkey wallet:** the signed challenge must be this exact transaction, the user must be present, and the P-256 signature is checked by the host. The key cannot be changed.
+
+**Known limits (by design for the hackathon, fixed in production)**
+
+| # | Limit | Why it matters | Production answer |
+|---|---|---|---|
+| 1 | **Revenue history can be faked.** Anyone can pay their own machine from a second account, even their own passkey wallet, and raise its credit limit. | A lender could lend against fake revenue. | Fares come from the fleet operator's signed ride feed (an oracle). Lenders lend only to machines from approved operators. |
+| 2 | The owner chooses `reserve_to` and `reserve_bps` (max 30 %) at registration. | Up to 30 % of each fare is paid before the lender's share. | Offers carry a maximum reserve, and the reserve goes to an approved maintenance provider. |
+| 3 | A new offer resets the lender's allowance expiry for all their open offers. | An earlier offer can expire sooner or later than published. | The site always publishes with the same far expiry (5 Mar 2027). Later, the contract keeps one budget per offer and checks it in `borrow`. |
+| 4 | An offer whose allowance expired still shows as open. `borrow` then fails at the token transfer. | No loss, only a confusing error. | Check `expiration_ledger` in `borrow` and hide expired offers in the site. |
+| 5 | A machine can be registered with any token. | No loss for lenders (an offer must use the same token), but a rider could pay in a fake token. | The site lists testnet USDC machines only. In production, use a token allowlist. |
+
+None of these limits lets anyone take funds they were not sent. The contracts are on testnet and unaudited: a professional audit is needed before any mainnet use.
+
 ## How it is built
 
 | Part | Where | What |
