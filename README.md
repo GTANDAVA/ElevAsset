@@ -186,6 +186,7 @@ stellar contract build --package machine-credit
 
 ## Roadmap
 - **Finance the purchase of a new machine.** Today a machine borrows against the fares it has already earned. Next: the lender pays the **seller** directly, and the new machine is **pledged from day one**. The credit limit comes from the operator's commitment (the revenue it contracts for that machine) instead of past fares, and the first fares start repaying at once.
+- **Extra collateral, released as the machine proves its revenue.** A buyer with no machine history can add crypto or tokenized shares as extra collateral, valued by a price oracle (such as Reflector). As co-signed fares prove the machine's revenue, that extra collateral is released step by step, until the machine alone backs the loan.
 
 ## Built with AI assistance
 The code was written with the help of an AI coding assistant (Claude), reviewed and run by the author.
