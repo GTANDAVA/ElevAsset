@@ -41,8 +41,11 @@ pub const ADVANCE_BPS: i128 = 5_000;
 /// Maintenance reserve is capped so the waterfall always leaves money to pay.
 pub const MAX_RESERVE_BPS: u32 = 3_000;
 const DAY_IN_LEDGERS: u32 = 17_280;
-const TTL_THRESHOLD: u32 = 30 * DAY_IN_LEDGERS;
-const TTL_EXTEND_TO: u32 = 60 * DAY_IN_LEDGERS;
+// Records are small, so keeping them alive is cheap. The contract code and
+// instance are not bumped on each call (24 KB of rent would land on one
+// unlucky user): anyone can extend them with `stellar contract extend`.
+const TTL_THRESHOLD: u32 = 3 * DAY_IN_LEDGERS;
+const TTL_EXTEND_TO: u32 = 7 * DAY_IN_LEDGERS;
 
 #[contracttype]
 #[derive(Clone)]
@@ -282,7 +285,6 @@ impl MachineCredit {
         env.storage()
             .instance()
             .set(&DataKey::NextMachine, &(id + 1));
-        bump_instance(&env);
         MachineRegistered {
             machine_id: id,
             owner,
@@ -424,7 +426,6 @@ impl MachineCredit {
         };
         put(&env, DataKey::Offer(id), &offer);
         env.storage().instance().set(&DataKey::NextOffer, &(id + 1));
-        bump_instance(&env);
         OfferPublished {
             offer_id: id,
             lender,
@@ -778,12 +779,6 @@ fn put<T: soroban_sdk::IntoVal<Env, soroban_sdk::Val>>(env: &Env, key: DataKey, 
     env.storage()
         .persistent()
         .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
-}
-
-fn bump_instance(env: &Env) {
-    env.storage()
-        .instance()
-        .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
 }
 
 fn get_machine(env: &Env, id: u32) -> Result<Machine, Error> {
