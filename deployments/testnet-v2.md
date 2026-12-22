@@ -51,3 +51,19 @@ stellar contract extend --id elevasset-v2 --durability persistent --ledgers-to-e
 ## Earlier deployments, not used
 - `CA6YZCOKOA4JX4Y3GUJJ2QTI5WXPOG6ICPRQKKCNGNW7EOVNBHJEFR4B`: before the rent fix.
 - `CB3XAV6THJ425G43C5VQKEYS7M6HB2DLHAOI3FNSKI2J7G53KC75Y4TR`: before the allowance fix (two open offers of one lender overwrote each other).
+
+## v2.1: fares co-signed by the fleet operator (22 Dec 2026, current)
+
+| What | Value |
+|---|---|
+| Contract | `CAOPI53VBS6EWS3E2LKTMJQWT5R2RPP5BHFV7R3BGBTR2QTQ43ZJZEAK` (alias `elevasset-v21`) |
+| WASM hash | `b80da897e075d068afbf3c981d418000211fa073a4d1dd885815eabcc2639b8e` |
+| Constructor | horizon 3600 s, min history 600 s, token = testnet USDC SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
+| Demo fleet operator | `GDWDS6SD5AE46LRJQPTPCRDJB2ZXJEM3WUPHBBTE7NMJUKNTPMOWU4XD` (the site's fee account) |
+| Deploy tx | `7b77617fd415ea373e7e74cca8624a72db7f236afc95bf67405f38f5f3e77255` |
+| Demo | machine #0 robotaxi (2 co-signed rides), offers #0-#5 from the demo lender (0.5 → 0.6, max reserve 10 %), judge test on machine #1 (offer #5 taken) |
+| Alive until | instance, code, machine #0 and offers #0-#5: about ledger 7,644,800 (≈ 5 March 2027) |
+
+Extend an entry: `stellar contract extend --id CAOPI53V… --durability persistent --key-xdr <key> --ledgers-to-extend <N> --source-account <payer> --network testnet`. Rent is cheap on testnet now: the whole code extension to 5 March cost about 80 XLM.
+
+The v2 contract below (`CBRBMYUV…`) stays live as it is, for its history (loan, seizure, foreclosure of robotaxi #0).

@@ -12,10 +12,12 @@ const KEEP_UNTIL = Date.parse("2027-03-05T00:00:00Z");
 const ROOT = new URL("../../", import.meta.url);
 
 const CONTRACTS = [
-  { name: "machine_credit (v2)", id: "CBRBMYUVGRGTKKU5PM4XNK4HNKMS3TFWSCTYZJT6UKA7QHODSCLSHVTC", wasm: "a20c6fd3e402d1e2bb5de2818d672b7047a9db2b8d10a14787458039a143068e", build: "machine_credit.wasm" },
+  { name: "machine_credit (v2.1, fares co-signed by the operator)", id: "CAOPI53VBS6EWS3E2LKTMJQWT5R2RPP5BHFV7R3BGBTR2QTQ43ZJZEAK", wasm: "b80da897e075d068afbf3c981d418000211fa073a4d1dd885815eabcc2639b8e", build: "machine_credit.wasm" },
+  { name: "machine_credit (v2, previous)", id: "CBRBMYUVGRGTKKU5PM4XNK4HNKMS3TFWSCTYZJT6UKA7QHODSCLSHVTC", wasm: "a20c6fd3e402d1e2bb5de2818d672b7047a9db2b8d10a14787458039a143068e", build: "-" },
   { name: "machine_loan (v1)", id: "CBKAIMGK4V5V3PDCBELO3OQVCB2UTGZHM7CKHG7ZHT3JCBA3KCSTQVUC", wasm: "58ac3699d0e56270f865fabcb18c37c497327639d8077704b8583dbf07178b77", build: "machine_loan.wasm" },
   { name: "passkey_wallet (code, one instance per passkey)", id: null, wasm: "9832738a38f1b56035687906f35a4175d878e72d27505d5bf8c0d4a0152aa1b5", build: "passkey_wallet.wasm" },
 ];
+const OPERATOR = "GDWDS6SD5AE46LRJQPTPCRDJB2ZXJEM3WUPHBBTE7NMJUKNTPMOWU4XD"; // demo fleet operator
 const STATUS = ["Free", "Current", "Late", "Seized", "Foreclosed"];
 
 const server = new rpc.Server(RPC);
@@ -73,9 +75,10 @@ for (const c of CONTRACTS) {
 
 // 2. Demo machine and loan on v2
 const V2 = CONTRACTS[0].id;
-console.log("\nDemo machine #0 (v2)");
+console.log("\nDemo machine #0 (v2.1)");
 try {
   const m = await read(V2, "machine", u32(0));
+  (m.operator === OPERATOR ? ok : bad)(`operated by the ElevAsset demo fleet (${short(m.operator)}): every fare it counts was co-signed`);
   ok(`${m.kind}, ${m.rides} rides, ${usdc(m.earned)} earned, ${m.reserve_bps / 100}% to maintenance`);
   const [status, controller, limit, split] = await Promise.all([
     read(V2, "status", u32(0)), read(V2, "controller", u32(0)), read(V2, "credit_limit", u32(0)), read(V2, "preview_ride", u32(0), nativeToScVal(4_000_000n, { type: "i128" })),
@@ -87,12 +90,12 @@ try {
 } catch (e) { bad(`machine #0 unreadable: ${e.message}`); }
 
 // 3. Open offers a judge can borrow from
-console.log("\nOffers (v2)");
+console.log("\nOffers (v2.1)");
 let open = 0;
 for (let id = 0; id < 200; id++) {
   let o;
   try { o = await read(V2, "offer", u32(id)); } catch { break; }
-  const live = o.open && o.expiration_ledger > latest;
+  const live = o.open && o.expiration_ledger > latest && (!o.operator || o.operator === OPERATOR);
   if (live) open++;
   info(`#${id} ${live ? "OPEN " : "closed"} lend ${usdc(o.principal)}, repay ${usdc(o.total_due)}, ${usdc(o.installment)} every ${Number(o.period_secs) / 60} min, ${o.share_bps / 100}% of fares${live ? `, until ≈ ${ledgerDate(o.expiration_ledger)}` : ""}`);
 }
