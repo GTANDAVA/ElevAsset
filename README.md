@@ -184,6 +184,9 @@ stellar contract build --package machine-credit
 - [x] Verification script for judges (`npm run verify`)
 - [ ] Platform fee (0.5 % of fares, 1 % at signing) in the contract
 
+## Roadmap
+- **Finance the purchase of a new machine.** Today a machine borrows against the fares it has already earned. Next: the lender pays the **seller** directly, and the new machine is **pledged from day one**. The credit limit comes from the operator's commitment (the revenue it contracts for that machine) instead of past fares, and the first fares start repaying at once.
+
 ## Built with AI assistance
 The code was written with the help of an AI coding assistant (Claude), reviewed and run by the author.
 
