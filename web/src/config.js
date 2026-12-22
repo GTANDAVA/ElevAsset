@@ -1,6 +1,8 @@
 // Everything that points at the chain, in one place. Used by the page and by the server (web/api).
-// To move to another loan contract (v2), change CONTRACT_ID: it must keep pay_ride(machine_id, rider, fare).
-export const CONTRACT_ID = "CBKAIMGK4V5V3PDCBELO3OQVCB2UTGZHM7CKHG7ZHT3JCBA3KCSTQVUC";
+// machine_credit (v2): register a machine, pay it, borrow against it. See deployments/testnet-v2.md.
+export const CONTRACT_ID = "CBRBMYUVGRGTKKU5PM4XNK4HNKMS3TFWSCTYZJT6UKA7QHODSCLSHVTC";
+// The first contract (v1, one loan per machine), kept for its testnet history.
+export const V1_CONTRACT_ID = "CBKAIMGK4V5V3PDCBELO3OQVCB2UTGZHM7CKHG7ZHT3JCBA3KCSTQVUC";
 export const USDC_SAC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 export const RPC_URL = "https://soroban-testnet.stellar.org";
 export const PASSPHRASE = "Test SDF Network ; September 2015";

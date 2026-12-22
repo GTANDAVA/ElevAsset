@@ -21,19 +21,22 @@
         <nav aria-label="Main">
           <a class="nav" href="#discover" data-nav="discover"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m15.500 8.500-2 5-5 2 2-5z" /></svg>Discover</a>
           <a class="nav" href="#machines" data-nav="machines"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></svg>Machines</a>
+        </nav>
+        <div class="sec">Operate</div>
+        <nav aria-label="Operate">
           <a class="nav" href="#ride" data-nav="ride"><svg class="i" viewBox="0 0 24 24"><path d="M4.500 16.500H3v-3c0-1.500 1-2 2.500-2.500C8 8 10 7 13 7s5 2 6.500 4c1.500.5 2 1 2 2.500v3H20M9.500 16.500h5" /><circle cx="7" cy="16.500" r="2.200" /><circle cx="17.200" cy="16.500" r="2.200" /></svg>Use a machine</a>
         </nav>
-        <div class="sec">The loan</div>
-        <nav aria-label="The loan">
-          <a class="nav" href="#lend" data-nav="lend"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.500" /><circle cx="12" cy="12" r="2.600" /></svg>Finance a machine</a>
-          <a class="nav" href="#owner" data-nav="owner"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" /><path d="m11 12 9-9M16 7l3 3" /></svg>My machine</a>
+        <div class="sec">Borrow</div>
+        <nav aria-label="Borrow">
+          <a class="nav" href="#garage" data-nav="garage machine"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" /><path d="m11 12 9-9M16 7l3 3" /></svg>My machines</a>
+          <a class="nav" href="#lend" data-nav="lend"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.500" /><circle cx="12" cy="12" r="2.600" /></svg>Lend</a>
         </nav>
         <div class="sec">Hackathon</div>
         <nav aria-label="Hackathon">
           <a class="nav" href="#judges" data-nav="judges"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4M5 5h13l-3 4 3 4H5" /></svg>For judges</a>
         </nav>
       </div>
-      <div class="promo"><b>No admin key</b><span>Seizure is a state of the contract. Nobody triggers it.</span></div>
+      <div class="promo"><b>No admin key</b><span>Seizure and foreclosure are states of the contract. Nobody triggers them.</span></div>
     </aside>
 
     <main>
@@ -47,20 +50,20 @@
           <div class="hero bleed">
             <video id="hero-video" muted loop playsinline poster="/media/hero.jpg" aria-hidden="true" tabindex="-1"><source src="/media/hero-loop.mp4" type="video/mp4" /></video>
             <div class="hero-text">
-              <h1>The taxi pays its own loan</h1>
-              <p class="lead">Every fare repays the lender. Miss a payment, and the fares go to the lender until the taxi catches up.</p>
-              <div class="row"><a class="btn primary lg" href="#ride">Take a ride</a><a class="btn clear lg" href="#machines">See all machines</a></div>
+              <h1>The machine is the collateral</h1>
+              <p class="lead">Run a robotaxi and every fare is split on-chain. Borrow against what it earns, and its fares repay the loan.</p>
+              <div class="row"><a class="btn primary lg" href="#ride">Take a ride</a><a class="btn clear lg" href="#garage">Borrow with a machine</a></div>
             </div>
             <button class="btn clear motion" type="button" data-motion>Pause motion</button>
-            <a class="glass now" href="#ride"><b id="book-title">Taxi #0</b><span id="book-state">…</span><span id="book-repaid">…</span></a>
+            <a class="glass now" href="#ride"><b id="book-title">Robotaxi #0</b><span id="book-state">…</span><span id="book-repaid">…</span></a>
           </div>
 
           <div class="block">
-            <h2>How it works</h2>
+            <h2>Two sides, one contract</h2>
             <div class="tiles">
-              <figure><div class="shot" style="background-image:url(/media/car-plaza.jpg)"><div class="glass"><svg viewBox="0 0 64 64"><rect x="6" y="10" width="36" height="22" rx="4" /><circle cx="24" cy="21" r="5" /><path d="M50 16v26M42 35l8 8 8-8M20 54h38" /></svg></div></div><figcaption><b>Finance the taxi</b>The USDC goes straight to the owner</figcaption></figure>
-              <figure><div class="shot" style="background-image:url(/media/car-side.jpg)"><div class="glass"><svg viewBox="0 0 64 64"><path d="M10 54h44M32 10c-8 0-13 5-13 12 0 9 13 22 13 22s13-13 13-22c0-7-5-12-13-12z" /><circle cx="32" cy="22" r="4.500" /></svg></div></div><figcaption><b>Take a ride</b>Each fare is split with the lender</figcaption></figure>
-              <figure><div class="shot" style="background-image:url(/media/car-front.jpg)"><div class="glass"><svg viewBox="0 0 64 64"><circle cx="20" cy="42" r="10" /><path d="m27 35 22-22M40 22l7 7" /></svg></div></div><figcaption><b>Miss a payment</b>The lender takes control, until it is paid</figcaption></figure>
+              <figure><div class="shot" style="background-image:url(/media/car-side.jpg)"><div class="glass"><svg viewBox="0 0 64 64"><path d="M10 54h44M32 10c-8 0-13 5-13 12 0 9 13 22 13 22s13-13 13-22c0-7-5-12-13-12z" /><circle cx="32" cy="22" r="4.500" /></svg></div></div><figcaption><b>Operate</b>Riders pay the machine. Each fare is split at once: maintenance, lender, owner</figcaption></figure>
+              <figure><div class="shot" style="background-image:url(/media/car-plaza.jpg)"><div class="glass"><svg viewBox="0 0 64 64"><rect x="6" y="10" width="36" height="22" rx="4" /><circle cx="24" cy="21" r="5" /><path d="M50 16v26M42 35l8 8 8-8M20 54h38" /></svg></div></div><figcaption><b>Borrow</b>Its proven revenue sets a credit limit. Pledge it, the USDC goes straight to you</figcaption></figure>
+              <figure><div class="shot" style="background-image:url(/media/car-front.jpg)"><div class="glass"><svg viewBox="0 0 64 64"><circle cx="20" cy="42" r="10" /><path d="m27 35 22-22M40 22l7 7" /></svg></div></div><figcaption><b>Miss payments</b>Fares go to the lender first. After 3 missed, the machine is the lender's, and keeps working</figcaption></figure>
             </div>
           </div>
 
@@ -76,70 +79,67 @@
           </div>
 
           <div class="block">
-            <h2>One fare of 0.40 USDC, four situations</h2>
+            <h2>One fare of 0.40 USDC, five situations</h2>
             <div class="seg" id="cases" role="group" aria-label="Loan situation">
-              <button data-case="0">On schedule</button><button data-case="1">Late</button><button data-case="2">Seized</button><button data-case="3">Repaid</button>
+              <button data-case="0">No loan</button><button data-case="1">On schedule</button><button data-case="2">Seized</button><button data-case="3">Foreclosed</button><button data-case="4">Repaid</button>
             </div>
             <div class="panel" aria-live="polite">
-              <div class="fare"><div class="to-l" id="case-l"></div><div class="to-o" id="case-o"></div></div>
+              <div class="fare"><div class="to-r" id="case-r"></div><div class="to-l" id="case-l"></div><div class="to-o" id="case-o"></div></div>
               <p id="case-text"></p>
             </div>
-            <p class="subline">Example with a 30% lender share. When seized, 0.08 USDC is overdue.</p>
+            <p class="subline">Example with a 10% maintenance reserve and a 30% lender share. When seized, 0.08 USDC is overdue.</p>
           </div>
 
           <div class="block">
-            <div><h2>It already happened on testnet</h2><p class="subline">Taxi #0, 16 December 2026</p></div>
+            <div><h2>It already happened on testnet</h2><p class="subline">Robotaxi #0, 22 December 2026</p></div>
             <ol class="trip">
-              <li><b>Loan created</b><span>2 USDC go straight to the owner</span><a data-tx="d8445ca9cf5e4f358feba06c6816f05081584ac2b1c721921edbca5a269aa51f">Transaction</a></li>
-              <li><b>Ride, on schedule</b><span>0.12 to the lender, 0.28 to the owner</span><a data-tx="b81969c2fcfc828a647996d63805f86e2158229d5e8eac9127501055a5fc6ffe">Transaction</a></li>
-              <li class="stop"><b>Payment missed, seized</b><span>0.08 USDC overdue, control moves to the lender</span><em>No transaction needed</em></li>
-              <li><b>Ride, while seized</b><span>0.176 to the lender, 0.224 to the owner, who is back in control</span><a data-tx="feaa4a4ec21072e90e8a89d5aea6d1bf4de546e17feb16fca27e03452c48eb27">Transaction</a></li>
+              <li><b>Machine registered</b><span>10% of each fare kept for maintenance</span><a data-tx="919b261ce9b91421484d36ba6b4e946835d6f765329c6499ee5635c86a216c1d">Transaction</a></li>
+              <li><b>Two rides, no loan</b><span>0.02 to maintenance, 0.18 to the owner, each time</span><a data-tx="f6fa7b8e9dac9d5992d59ffdc6e5742785fd8e4055204d1687eedcc057efed4d">Transaction</a></li>
+              <li><b>Credit limit: 1.08 USDC</b><span>Computed by the contract from those fares</span><em>Read for free</em></li>
+              <li><b>A lender publishes an offer</b><span>Lend 0.5, get 0.6 back, machine goes to the lender after 3 missed payments</span><a data-tx="8c7694383ae15ffbeb9a8248b4e072e72076f274e369aa9414ec851c2560bb55">Transaction</a></li>
+              <li><b>The owner borrows</b><span>The robotaxi is pledged, 0.5 USDC go straight to the owner</span><a data-tx="2a973dd66eb3facd18a2d41f1e21a96a2e9469cd5af3931872b6cf034ad87b96">Transaction</a></li>
+              <li><b>Ride, loan running</b><span>0.02 maintenance, 0.054 lender, 0.126 owner</span><a data-tx="17b30a9260cad4198edee161c8f7736231c17563e136c7bbed5d1762ca4783e5">Transaction</a></li>
             </ol>
           </div>
         </section>
 
         <!-- ================= machines: filled from machines.js -->
         <section data-page="machines" class="page" hidden>
-          <div class="head"><div><h1>Machines that earn their keep</h1><p class="muted">Same loan, same contract. The machine pays it back with its work.</p></div></div>
+          <div class="head"><div><h1>Machines that earn their keep</h1><p class="muted">Same contract for all. Their work is their credit history.</p></div></div>
           <div class="fleet" id="fleet"></div>
-          <p class="subline">Prices are those of a comparable robot on the market. The loans here use testnet USDC.</p>
+          <p class="subline">Prices are those of a comparable robot on the market. Everything here uses testnet USDC.</p>
         </section>
 
-        <!-- ================= live machine: shared by "ride" and "owner" -->
-        <section data-page="ride owner" class="page" hidden>
+        <!-- ================= one machine, live: shared by "ride" (operate) and "machine" (borrow) -->
+        <section data-page="ride machine" class="page" hidden>
           <div class="head">
             <div><h1 id="live-title">Take a ride</h1><p class="muted" id="live-sub"></p></div>
-            <div class="row"><label class="field"><span>Type</span><select id="kind"><option value="taxi">Robotaxi</option><option value="patrol">Patrol robot</option><option value="host">Reception robot</option><option value="home">Housekeeping robot</option><option value="waiter">Restaurant robot</option></select></label><label class="field"><span>Loan #</span><input id="machine" type="number" min="0" value="0" /></label><button id="refresh" class="btn">Refresh</button></div>
+            <div class="row"><label class="field"><span>Machine #</span><input id="machine" type="number" min="0" value="0" /></label><button id="refresh" class="btn">Refresh</button></div>
           </div>
           <div class="live-card" id="card">
             <div class="photo" id="photo" aria-hidden="true"></div>
             <div class="live-top">
               <div><div id="badge" class="state">…</div><p id="badge-help"></p></div>
-              <div class="glass clock"><small id="countdown-label">Next payment</small><b id="countdown">--:--</b></div>
+              <div class="glass clock" id="clock"><small id="countdown-label">Next payment</small><b id="countdown">--:--</b></div>
             </div>
             <div class="glass sheet">
-            <div class="track">
-              <div class="lane">
-                <i class="done" id="bar"></i><i class="gap" id="gap"></i>
-                <span class="flag" id="flag" hidden><em>Should be here</em></span>
-                <span class="cab" id="cab"></span>
+              <div class="track" id="track">
+                <div class="lane">
+                  <i class="done" id="bar"></i><i class="gap" id="gap"></i>
+                  <span class="flag" id="flag" hidden><em>Should be here</em></span>
+                  <span class="cab" id="cab"></span>
+                </div>
+                <div class="ends"><span>Loan start</span><span>Paid off</span></div>
               </div>
-              <div class="ends"><span>Loan start</span><span>Paid off</span></div>
-            </div>
-            <dl class="nums">
-              <div><dt>Repaid</dt><dd><span id="repaid">…</span> <small>of <span id="total">…</span> USDC</small></dd></div>
-              <div><dt>Overdue</dt><dd><span id="arrears">…</span> <small>USDC</small></dd></div>
-              <div><dt>Each payment</dt><dd><span id="installment">…</span> <small>every <span id="period">…</span></small></dd></div>
-              <div><dt>Lender share</dt><dd id="share">…</dd></div>
-              <div><dt>In control</dt><dd id="controller">…</dd></div>
-            </dl>
+              <dl class="nums" id="nums"></dl>
             </div>
           </div>
         </section>
 
+        <!-- operate: pay the machine -->
         <section data-page="ride" class="page" hidden>
           <div class="panel">
-            <div><h2 id="pay-title">Pay the fare</h2><p class="muted">The contract splits it at once</p></div>
+            <div><h2 id="pay-title">Pay the fare</h2><p class="muted">The contract splits it at once: maintenance, lender, owner</p></div>
             <div id="preview"></div>
             <div class="row"><label class="field big"><input id="fare" type="number" step="0.01" min="0.01" value="0.4" aria-label="Price in USDC" /><span>USDC</span></label><button id="pay" class="btn primary lg">Pay ride</button></div>
             <div class="row passkey"><button id="pay-passkey" class="btn clear lg">Pay with a passkey</button><span class="subline" id="passkey-info">Face, fingerprint or phone PIN. No wallet app, no XLM.</span></div>
@@ -150,45 +150,87 @@
           </div>
         </section>
 
-        <section data-page="owner" class="page" hidden>
-          <div class="panel">
-            <div><h2>Make a payment yourself</h2><p class="muted">Pay what is overdue to take back control without waiting for the next customer</p></div>
+        <!-- borrow: one of my machines -->
+        <section data-page="machine" class="page" hidden>
+          <div class="panel" id="credit-panel">
+            <div><h2>Borrow against it</h2><p class="muted" id="credit-sub">Its proven revenue sets how much you can borrow</p></div>
+            <p class="deal" id="credit-line"></p>
+            <div class="offers" id="offers-for-me"></div>
+          </div>
+          <div class="panel" id="repay-panel" hidden>
+            <div><h2>Repay yourself</h2><p class="muted">Pay what is overdue without waiting for the next fare. Never more than what is still owed.</p></div>
             <div class="row"><label class="field big"><input id="r-amount" type="number" step="0.01" min="0.01" value="0.2" aria-label="Amount in USDC" /><span>USDC</span></label><button id="repay" class="btn primary lg">Repay</button></div>
+          </div>
+          <div class="panel" id="settle-panel" hidden>
+            <div><h2>Record the foreclosure</h2><p class="muted">The clock already decided: the machine belongs to the lender. Anyone can write it down; the next fare does it too.</p></div>
+            <div class="row"><button id="settle" class="btn lg">Record it</button></div>
           </div>
         </section>
 
-        <!-- ================= lend -->
-        <section data-page="lend" class="page" hidden>
-          <div class="head"><div><h1>Finance a machine</h1><p class="muted">Your USDC goes straight to the owner. The contract never holds it.</p></div></div>
+        <!-- ================= borrow: my machines -->
+        <section data-page="garage" class="page" hidden>
+          <div class="head"><div><h1>Borrow with your machine</h1><p class="muted">Register it, let it work, then borrow against what it earns.</p></div></div>
+          <ol class="steps">
+            <li><b>Register</b><span>Your machine gets a number and a QR code. Riders pay it directly.</span></li>
+            <li><b>Let it work</b><span>Every fare is recorded on-chain. That is its credit history.</span></li>
+            <li><b>Borrow</b><span>Pick a lender's offer up to 50% of its projected revenue. The fares repay it.</span></li>
+          </ol>
+          <div class="block">
+            <h2>Your machines</h2>
+            <div class="mine" id="mine"><p class="muted">Connect Varial to see your machines.</p></div>
+          </div>
           <div class="panel">
-            <div class="seg" id="lend-kinds" role="group" aria-label="Machine to finance"></div>
-            <label class="lab">Owner's Stellar address<span class="field"><input id="l-borrower" placeholder="G…" autocomplete="off" spellcheck="false" /></span></label>
+            <div><h2>Register a machine</h2><p class="muted">Costs a few testnet XLM. The machine stays yours: no admin can take it.</p></div>
+            <div class="seg" id="reg-kinds" role="group" aria-label="Kind of machine"></div>
             <div class="grid">
-              <label class="lab">You lend<span class="field"><input id="l-principal" type="number" step="0.01" value="2" /><span>USDC</span></span></label>
-              <label class="lab">You get back<span class="field"><input id="l-total" type="number" step="0.01" value="2.2" /><span>USDC</span></span></label>
+              <label class="lab">Maintenance reserve<span class="field"><input id="reg-reserve" type="number" step="1" min="0" max="30" value="10" /><span>% of each fare</span></span></label>
+              <label class="lab" style="grid-column: span 2">Reserve goes to (charging, cleaning, repairs)<span class="field"><input id="reg-reserve-to" placeholder="Your own address if empty" autocomplete="off" spellcheck="false" /></span></label>
+            </div>
+            <div class="row"><button id="register" class="btn primary lg">Register</button></div>
+          </div>
+        </section>
+
+        <!-- ================= borrow: lender side -->
+        <section data-page="lend" class="page" hidden>
+          <div class="head"><div><h1>Lend to machines</h1><p class="muted">Publish an offer. Nothing leaves your account until an owner accepts it with a machine.</p></div></div>
+          <div class="panel">
+            <div><h2>Publish an offer</h2><p class="muted">Backed by an allowance on your USDC, not a deposit</p></div>
+            <div class="grid">
+              <label class="lab">You lend<span class="field"><input id="l-principal" type="number" step="0.01" value="0.5" /><span>USDC</span></span></label>
+              <label class="lab">You get back<span class="field"><input id="l-total" type="number" step="0.01" value="0.6" /><span>USDC</span></span></label>
               <label class="lab">Each payment<span class="field"><input id="l-installment" type="number" step="0.01" value="0.2" /><span>USDC</span></span></label>
-              <label class="lab">Due every<span class="field"><input id="l-period" type="number" value="5" /><span>min</span></span></label>
-              <label class="lab">Grace before seizure<span class="field"><input id="l-grace" type="number" value="3" /><span>min</span></span></label>
-              <label class="lab">Your share of each payment<span class="field"><input id="l-share" type="number" value="30" /><span>%</span></span></label>
+              <label class="lab">Due every<span class="field"><input id="l-period" type="number" value="10" /><span>min</span></span></label>
+              <label class="lab">Grace before seizure<span class="field"><input id="l-grace" type="number" value="5" /><span>min</span></span></label>
+              <label class="lab">Your share of each fare<span class="field"><input id="l-share" type="number" value="30" /><span>%</span></span></label>
+              <label class="lab">Machine is yours after<span class="field"><input id="l-foreclose" type="number" min="2" value="3" /><span>missed payments</span></span></label>
             </div>
             <p class="deal" id="deal"></p>
-            <div class="row"><button id="lend" class="btn primary lg">Create loan</button><span class="subline">Minutes are for the demo. A real loan would use days.</span></div>
+            <div class="row"><button id="lend" class="btn primary lg">Publish offer</button><span class="subline">Minutes are for the demo. A real loan would use days. The offer stays valid 7 days.</span></div>
+          </div>
+          <div class="block">
+            <h2>Your offers and loans</h2>
+            <div class="offers" id="my-offers"><p class="muted">Connect Varial to see your offers.</p></div>
+          </div>
+          <div class="block">
+            <h2>All open offers</h2>
+            <div class="offers" id="all-offers"><p class="muted">Loading…</p></div>
           </div>
         </section>
 
         <!-- ================= judges -->
         <section data-page="judges" class="page" hidden>
-          <div class="head"><div><h1>For judges</h1><p class="muted">See a seizure and a recovery in about 10 minutes</p></div></div>
+          <div class="head"><div><h1>For judges</h1><p class="muted">Both sides in about 15 minutes, with two testnet accounts</p></div></div>
           <ol class="trip">
             <li><b>Get ready</b><span>Install Varial (ex-Freighter) on Testnet, fund two accounts with Friendbot, add USDC to both and get test USDC at <a href="https://faucet.circle.com" target="_blank" rel="noopener">faucet.circle.com</a></span></li>
-            <li><b>Finance a machine</b><span>In <a href="#lend">Finance a machine</a>, pick one and lend to your second account. Its live page opens</span></li>
-            <li><b>Use it once</b><span>The machine is on schedule, 30% goes to the lender</span></li>
-            <li class="stop"><b>Wait 8 minutes</b><span>The payment period, then the grace. Control moves to the lender with no transaction</span></li>
-            <li><b>Use it again</b><span>The overdue amount goes to the lender first. Once it is covered, the owner is back in control</span></li>
+            <li><b>Register a machine</b><span>Account A, in <a href="#garage">My machines</a>. Then pay it twice from account B in <a href="#ride">Use a machine</a>, or with a passkey</span></li>
+            <li><b>Publish an offer</b><span>Account B, in <a href="#lend">Lend</a>, below the machine's credit limit</span></li>
+            <li><b>Borrow</b><span>Account A accepts the offer on its machine page. The USDC arrives at once</span></li>
+            <li class="stop"><b>Wait 15 minutes</b><span>Payment period, then grace: seized with no transaction. Wait two more periods: foreclosed, the machine is B's</span></li>
+            <li><b>Pay a ride again</b><span>While seized, the overdue amount goes to the lender first. Once foreclosed, every fare goes to the new owner</span></li>
           </ol>
           <div class="two">
-            <div class="panel"><h3>Real</h3><p class="muted">The loan, the fares, the split and the seizure, in a Soroban contract with testnet USDC</p></div>
-            <div class="panel"><h3>Simulated</h3><p class="muted">The machines and their customers. The contract stores the loan, not the kind of machine. A real machine would read the contract to know who it obeys</p></div>
+            <div class="panel"><h3>Real</h3><p class="muted">The registry of machines, their revenue, the credit limit, the offers, the loans, the split of each fare, seizure and foreclosure, in one Soroban contract with testnet USDC</p></div>
+            <div class="panel"><h3>Simulated</h3><p class="muted">The machines and their riders. A real machine would read <span class="mono">controller()</span> and <span class="mono">can_use()</span> to know who it obeys</p></div>
           </div>
           <p class="muted">Contract <a id="contract-link" target="_blank" rel="noopener" class="mono"></a></p>
         </section>
