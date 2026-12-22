@@ -42,6 +42,27 @@ The contract only knows a loan number. The kind of machine is a label in the web
 
 The machine images and the film are AI-generated.
 
+## Market fit: who needs this, and how big it is
+
+**The problem.** Earning machines are expensive and their owners are often small operators: a fleet owner with a few robotaxis, a hotel renting a housekeeping robot, a security firm with one patrol robot. Banks lend on paper credit history, not on what the machine actually earns. Lenders who do finance machines enforce repayment off-chain, with GPS trackers and remote "starter interrupt" kill switches, installed in about 2 million US cars ([NPR, 2014](https://www.npr.org/sections/alltechconsidered/2014/10/16/356693782/your-car-wont-start-did-you-make-the-loan-payment)).
+
+**ElevAsset's answer.** The machine's own fares repay the loan, on-chain, in the same second the rider pays. A missed payment redirects the fares to the lender automatically. The machine keeps working, so nobody loses the income.
+
+| Signal | Figure | Source |
+|---|---|---|
+| Equipment financed in the US alone | **$1.51 trillion** (2025 estimate) | [ELFA Industry Horizon Report 2026-2027](https://www.textileworld.com/textile-world/2026/11/industry-horizon-report-shows-equipment-finance-industry-expanded-to-1-5-trillion/) |
+| Robots rented "as a service" | **$2.0 billion** in 2025, **$7.6 billion** by 2033 (+18 %/year) | [Grand View Research](https://www.grandviewresearch.com/industry-analysis/robot-as-a-service-market-report) |
+| Robotaxis already earning | Waymo: about **4,000** cars, **500,000** paid rides a week, 15 US cities (Sep 2026) | [TechCrunch, 24 Sep 2026](https://techcrunch.com/2026/09/24/waymo-is-scaling-fast-heres-what-the-fleet-data-shows/) |
+
+**Order of magnitude for one robotaxi** (our assumptions, not sourced): Waymo's figures give about 125 paid rides per car per week. At an assumed $20 per ride, that is $2,500 a week of fares. With 30 % going to the lender, a $30,000 loan is repaid in about 40 weeks, without the owner sending a single payment.
+
+**Who uses ElevAsset**
+- **Owners** of earning machines: borrow against what the machine has already proven it earns on-chain.
+- **Lenders** (credit funds, fleet financiers, DeFi lenders): get repaid at the source, with an automatic seizure of revenue instead of a tow truck.
+- **Riders and customers**: just pay for the service, with a passkey and no crypto app.
+
+**How ElevAsset makes money (planned, not in the contract yet):** **0.5 % of each fare** routed while a loan runs, plus **1 % of the principal** when an offer is accepted. On the robotaxi example above, that is about $12.50 a week during the loan and $300 at signing.
+
 ## On testnet
 | What | Link |
 |---|---|
