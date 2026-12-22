@@ -145,8 +145,7 @@ impl MachineLoan {
         if lender == borrower {
             return Err(Error::SameParty);
         }
-        if principal <= 0 || total_due < principal || installment <= 0 || installment > total_due
-        {
+        if principal <= 0 || total_due < principal || installment <= 0 || installment > total_due {
             return Err(Error::InvalidAmount);
         }
         if period_secs == 0 || grace_secs >= period_secs || share_bps == 0 || share_bps > 10_000 {
