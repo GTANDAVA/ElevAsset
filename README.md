@@ -61,7 +61,7 @@ The machine images and the film are AI-generated.
 - **Lenders** (credit funds, fleet financiers, DeFi lenders): get repaid at the source, with an automatic seizure of revenue instead of a tow truck.
 - **Riders and customers**: just pay for the service, with a passkey and no crypto app.
 
-**How ElevAsset would make money (planned, not in the contract yet):** a small fee on each fare routed while a loan runs, plus an origination fee when an offer is accepted.
+**How ElevAsset makes money (planned, not in the contract yet):** **0.5 % of each fare** routed while a loan runs, plus **1 % of the principal** when an offer is accepted. On the robotaxi example above, that is about $12.50 a week during the loan and $300 at signing.
 
 ## On testnet
 | What | Link |
