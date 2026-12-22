@@ -14,7 +14,33 @@ Every fare paid to the machine is split on-chain by a Soroban contract:
 
 Seizure is a **state**, not an action: no keeper, no admin, no tow truck. The contract recomputes it from the ledger clock on every call.
 
-> Work in progress for Stellar Hacks: Full Orbit (Dec 2026). The vehicle is **simulated**; the loan, the fares and the seizure are real Soroban logic.
+> Work in progress for Stellar Hacks: Full Orbit (Dec 2026). The machines are **simulated**; the loan, the fares and the seizure are real Soroban logic.
+
+**Live app: https://elevasset.vercel.app** (Stellar testnet)
+
+**Trust model:** there is no admin key, and the contract never holds funds. Every payment goes straight from the payer's wallet to the lender and the owner in the same transaction.
+
+## For judges: a 5-minute tour
+1. **Discover** (1 min): watch the film *A day at work*. Five machines go through a working day, and each one pays its own loan from what it earns.
+2. **Machines** (30 s): the five kinds of machine, with comparable market prices and their sources.
+3. **Robotaxi #0** (30 s): the card at the bottom of the Discover page reads loan #0 live from the testnet contract (state and amount repaid). This loan was really seized and then recovered on 16 Dec 2026 (see the transactions below).
+4. **For judges** (30 s): the steps to see a seizure and a recovery yourself in about 10 minutes, and what is real versus simulated.
+5. **Use a machine / Finance a machine** (2 min, needs Varial on Testnet with test USDC): lend to a machine, pay a ride and watch the fare split between the lender and the owner. While a loan is seized, the fare goes to the lender first.
+
+Steps 1 to 4 need no wallet.
+
+### The five machines
+The contract only knows a loan number. The kind of machine is a label in the web app, so one contract serves them all.
+
+| Machine | What it earns from | Comparable price |
+|---|---|---|
+| Robotaxi | Rides, day and night | under $30,000 (target) |
+| Reception robot | Welcoming guests at a front desk | $13,500 |
+| Restaurant robot | Serving tables | $15,900, or $1,215 a month |
+| Housekeeping robot | Rented by the day to hotels | $20,000, or $499 a month |
+| Patrol robot | Night inspection of industrial sites | about $75,000 |
+
+The machine images and the film are AI-generated.
 
 ## On testnet
 | What | Link |
@@ -35,13 +61,12 @@ Loan of 2 USDC, 2.2 to repay, 0.2 every 5 min, 3 min grace, 30% of fares to the 
 
 WASM hash: `58ac3699d0e56270f865fabcb18c37c497327639d8077704b8583dbf07178b77`
 
-## How to run the web app
-```bash
-cd web
-npm install
-npm run dev
-```
-Open http://localhost:5180, connect **Varial** (ex-Freighter) on **Testnet**. Tabs: Taxi simulator, Lend, My taxi, For judges.
+## How to run it yourself (3 steps)
+1. Install [Node.js](https://nodejs.org) 20 or later, then clone this repository.
+2. In the `web` folder, run `npm install`, then `npm run dev`.
+3. Open http://localhost:5180. To pay, install **Varial** (ex-Freighter), switch it to **Testnet** and add test USDC.
+
+Or simply use the live app: https://elevasset.vercel.app
 
 ## How to run the tests
 ```bash
@@ -52,10 +77,10 @@ cargo test
 - [x] `machine_loan` contract: create_loan, pay_ride, repay, status, arrears, controller, preview_ride (15 tests)
 - [x] Testnet deployment (contract ID + tx links)
 - [x] Demo loan and real rides on testnet (seizure and recovery, see above)
-- [x] Web app: Taxi simulator, Lend, My taxi, For judges (Varial)
-- [ ] Passkey sign-in
-- [ ] Live link
-- [ ] "How to run" for judges
+- [x] Web app: five machines, film, use a machine, finance a machine, my machine, for judges (Varial)
+- [x] Live link: https://elevasset.vercel.app
+- [x] "How to run" for judges
+- [ ] Passkey sign-in (pay a ride without a wallet extension)
 
 ## Built with AI assistance
 The code was written with the help of an AI coding assistant (Claude), reviewed and run by the author.
