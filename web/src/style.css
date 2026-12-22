@@ -224,11 +224,11 @@ figcaption { padding-top: 18px; color: var(--muted); } figcaption b { display: b
 .mini > span { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; } .mini b { font-weight: 600; font-size: 17px; }
 .mini small, .offer small { color: var(--muted); font-size: 13.5px; }
 .pill { color: var(--state) !important; font-weight: 600; }
-.offer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.3fr) minmax(0, 1.1fr) auto; gap: 18px; align-items: center; padding: 18px 22px; border-radius: 24px; background: var(--bg); }
+.offer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.1fr) auto; gap: 18px; align-items: start; padding: 18px 22px; border-radius: 24px; background: var(--bg); }
 .panel .offer { background: var(--bg); } .offers > .offer { background: var(--surface); }
 .offer > div { display: flex; flex-direction: column; font-size: 15px; } .offer b { font-size: 22px; font-weight: 500; letter-spacing: -.02em; }
 .offer-act { align-items: flex-end; }
-.offer .big { font-size: 18px; font-weight: 500; } .offer .big small { font-weight: 400; white-space: nowrap; }
+.offer .big { font-size: 22px; font-weight: 500; letter-spacing: -.02em; } .offer .big small { font-weight: 400; white-space: nowrap; }
 @media (max-width: 900px) {
   .steps { grid-template-columns: 1fr; }
   .mini { grid-template-columns: 64px minmax(0, 1fr); } .mini > span:nth-child(n+3) { grid-column: 2; }

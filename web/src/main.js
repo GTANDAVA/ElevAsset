@@ -402,7 +402,7 @@ async function machinePanels() {
 function offerCard(o, action) {
   const count = Math.ceil(Number(o.total_due) / Number(o.installment));
   return `<div class="offer">
-    <div><b>${usdc(o.principal)} USDC</b><small>Offer #${o.id} · from ${who(o.lender)}</small></div>
+    <div><small>You borrow</small><span class="big">${usdc(o.principal)} USDC</span><small>Offer #${o.id} · from ${who(o.lender)}</small></div>
     <div><small>You repay</small><span class="big">${usdc(o.total_due)} USDC*</span></div>
     <div><small>Lender share</small>${o.share_bps / 100}% of each fare · grace ${minutes(o.grace_secs)}</div>
     <div><small>Machine to lender after</small>${o.foreclose_after} missed payments</div>
@@ -431,7 +431,7 @@ async function showOffers() {
   const [{ open }, machines] = await Promise.all([liveOffers(), readAll("machine")]);
   $("all-offers").innerHTML = open.length ? open.map((o) => offerCard(o, "")).join("") : '<p class="muted">No open offer right now.</p>';
   const f = open[0];
-  $("offers-note").textContent = f ? `* ${usdc(f.principal)} borrowed + ${usdc(BigInt(f.total_due) - BigInt(f.principal))} interest, repaid in ${Math.ceil(Number(f.total_due) / Number(f.installment))} payments of ${usdc(f.installment)}, one every ${minutes(f.period_secs)}. Testnet time is sped up: 10 min here = 1 month in real life.` : "";
+  $("offers-note").innerHTML = f ? `* You borrow ${usdc(f.principal)} USDC and give back ${usdc(f.total_due)} USDC.<br>You pay it back in ${Math.ceil(Number(f.total_due) / Number(f.installment))} equal parts, one per month (on testnet, 1 month = ${minutes(f.period_secs)}utes).` : "";
   if (!me) { $("my-offers").innerHTML = '<p class="muted">Connect Varial to see your offers.</p>'; return; }
   const loans = (await Promise.all(machines.filter((m) => m.pledged).map(async (m) => ({ m, l: await tryView("loan", u32(m.id)), s: await tryView("status", u32(m.id)) }))))
     .filter((x) => x.l?.lender === me);
