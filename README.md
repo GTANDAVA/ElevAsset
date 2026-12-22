@@ -1,46 +1,84 @@
 # ElevAsset
 
-**Machines that pay off their own loans. Miss a payment and the fares go to the lender, automatically.**
+[![CI](https://github.com/GTANDAVA/ElevAsset/actions/workflows/ci.yml/badge.svg)](https://github.com/GTANDAVA/ElevAsset/actions/workflows/ci.yml)
 
-A robotaxi (or any machine that earns money) is financed by a lender on Stellar.
-Every fare paid to the machine is split on-chain by a Soroban contract:
+**The machine is the collateral. Its fares repay the loan.**
 
-| Loan state | Who gets the fare |
+A robotaxi, a delivery robot or a cleaning robot earns money every day. ElevAsset lets its owner borrow against what it has **proven it earns on-chain**, and every fare repays the lender **in the same second the rider pays**. Miss payments, and the fares go to the lender first. Miss too many, and the machine belongs to the lender, and keeps working.
+
+**Live app: https://elevasset.vercel.app** (Stellar testnet) · **Contract:** [`CBRBMYUV…SCLSHVTC`](https://stellar.expert/explorer/testnet/contract/CBRBMYUVGRGTKKU5PM4XNK4HNKMS3TFWSCTYZJT6UKA7QHODSCLSHVTC) · **62 tests** · Built for Stellar Hacks: Full Orbit (Dec 2026)
+
+> **Trust model.** No admin key: nobody can upgrade, pause or drain the contract. The contract **never holds funds**: every fare is split into direct transfers from the rider to the maintenance reserve, the lender and the owner, and a loan goes straight from the lender to the owner. A lender's offer is backed by a token allowance, not a deposit.
+
+## One contract, two sides
+
+| Operate | Borrow |
 |---|---|
-| On schedule | 30% lender, 70% owner (share set at loan creation) |
-| Late, inside the grace window | same split |
-| **Seized** (installment unpaid after the grace window) | 100% lender until the arrears are covered, then back to normal |
-| Repaid | 100% owner |
+| A rider scans the QR on the machine and pays the fare (with Varial, or a **passkey**: face, fingerprint, no wallet app, no XLM). | The owner sees the machine's **credit limit**, computed by the contract from its recorded fares. |
+| The contract splits the fare at once: **maintenance reserve → lender → owner**. | A lender publishes an **offer** (amount, repayment, period, grace, share, foreclosure threshold). |
+| Every fare is recorded: that is the machine's **credit history**. | The owner pledges the machine and accepts the offer: the USDC arrives at once. The fares repay it. |
 
-Seizure is a **state**, not an action: no keeper, no admin, no tow truck. The contract recomputes it from the ledger clock on every call.
+### How it works: one fare, one transaction
 
-> Work in progress for Stellar Hacks: Full Orbit (Dec 2026). The machines are **simulated**; the loan, the fares and the seizure are real Soroban logic.
+```
+ RIDER scans the QR on the machine, pays 0.40 USDC (Varial or passkey)
+   │
+   ▼
+ machine_credit.pay_ride(machine, rider, fare)      holds nothing, only routes
+   │  reads the loan state from the ledger clock: Free / Current / Late / Seized / Foreclosed
+   │
+   ├──► 1. MAINTENANCE RESERVE   reserve % of the fare (charging, cleaning, repairs)
+   ├──► 2. LENDER                share of the rest; arrears first if seized; all if foreclosed
+   └──► 3. OWNER                 what is left
+        + the fare is added to the machine's revenue history → its credit limit
+```
 
-**Live app: https://elevasset.vercel.app** (Stellar testnet)
+Three direct USDC transfers from the rider's account, in the same transaction. The rider never sees the loan.
 
-**Trust model:** there is no admin key, and the contract never holds funds. Every payment goes straight from the payer's wallet to the lender and the owner in the same transaction.
+### What happens to one fare of 0.40 USDC (10% maintenance, 30% lender share)
 
-## For judges: a 5-minute tour
-1. **Discover** (1 min): watch the film *A day at work*. Five machines go through a working day, and each one pays its own loan from what it earns.
-2. **Machines** (30 s): the five kinds of machine, with comparable market prices and their sources.
-3. **Robotaxi #0** (30 s): the card at the bottom of the Discover page reads loan #0 live from the testnet contract (state and amount repaid). This loan was really seized and then recovered on 16 Dec 2026 (see the transactions below).
-4. **For judges** (30 s): the steps to see a seizure and a recovery yourself in about 10 minutes, and what is real versus simulated.
-5. **Use a machine / Finance a machine** (2 min, needs Varial on Testnet with test USDC): lend to a machine, pay a ride and watch the fare split between the lender and the owner. While a loan is seized, the fare goes to the lender first.
+| Machine state | Maintenance | Lender | Owner | Who controls the machine |
+|---|---|---|---|---|
+| **Free** (no loan) | 0.04 | 0 | 0.36 | owner |
+| **Current** (loan on schedule) | 0.04 | 0.108 | 0.252 | owner |
+| **Late** (payment overdue, grace running) | 0.04 | 0.108 | 0.252 | owner |
+| **Seized** (overdue past grace, 0.08 behind) | 0.04 | 0.164 (arrears first, then 30%) | 0.196 | **lender** |
+| **Foreclosed** (3 payments missed) | 0.04 | 0.36 (it is the lender's machine now) | 0 | **lender, for good** |
 
-Steps 1 to 4 need no wallet.
+The state is **recomputed from the ledger clock on every call**: no keeper, no admin, no tow truck. Seizure needs no transaction. A real machine reads `controller()` and `can_use()` to know who it obeys.
 
-### The five machines
-The contract only knows a loan number. The kind of machine is a label in the web app, so one contract serves them all.
+## For judges: 5 minutes
 
-| Machine | What it earns from | Comparable price |
+**No wallet needed (2 min)**
+1. Open https://elevasset.vercel.app/#ride/taxi/0: **Robotaxi #0** of the testnet demo, read live from the contract (state, repaid, overdue, countdown to seizure and foreclosure).
+2. Open **Lend**: the open offers, read from the contract. Open **For judges** for what is real and what is simulated.
+3. Check the transactions below on stellar.expert.
+
+**Pay a ride with a passkey (1 min, any phone or laptop with a passkey)**
+4. On the Robotaxi #0 page, press **Pay with a passkey**. A wallet is created for your passkey and gets 1 test USDC; the server pays the network fee. Approve with your face or fingerprint: the fare is split in 3 on-chain, with a link to the transaction.
+
+**Both sides with Varial (about 15 min, two testnet accounts)**
+5. Install Varial (ex-Freighter), switch to Testnet, fund two accounts with Friendbot, add USDC and get test USDC at https://faucet.circle.com.
+6. Account A, **My machines**: register a machine. Account B, **Use a machine**: pay it twice. A's credit limit appears.
+7. Account B, **Lend**: publish an offer under that limit. Account A, on its machine page: **Borrow**.
+8. Wait one period plus the grace (15 min with the default terms): the machine is **seized** with no transaction. Two more periods: **foreclosed**.
+
+## Verified on testnet (22 Dec 2026)
+
+| Step | Result | Tx |
 |---|---|---|
-| Robotaxi | Rides, day and night | under $30,000 (target) |
-| Reception robot | Welcoming guests at a front desk | $13,500 |
-| Restaurant robot | Serving tables | $15,900, or $1,215 a month |
-| Housekeeping robot | Rented by the day to hotels | $20,000, or $499 a month |
-| Patrol robot | Night inspection of industrial sites | about $75,000 |
+| Register a robotaxi (10% maintenance reserve) | machine #0 | [919b261c…](https://stellar.expert/explorer/testnet/tx/919b261ce9b91421484d36ba6b4e946835d6f765329c6499ee5635c86a216c1d) |
+| Ride, no loan | 0.02 maintenance, 0.18 owner | [f6fa7b8e…](https://stellar.expert/explorer/testnet/tx/f6fa7b8e9dac9d5992d59ffdc6e5742785fd8e4055204d1687eedcc057efed4d) |
+| Ride, no loan | 0.02 maintenance, 0.18 owner | [ccdf7f28…](https://stellar.expert/explorer/testnet/tx/ccdf7f28a2e0df06ac38c2b8c016b49707e6006120c338846ba6a6d036428909) |
+| `credit_limit` | **1.08 USDC** from those fares | read for free |
+| Lender publishes offer A: lend 0.5, get 0.6 back, foreclosure after 3 missed | offer #0 | [8c769438…](https://stellar.expert/explorer/testnet/tx/8c7694383ae15ffbeb9a8248b4e072e72076f274e369aa9414ec851c2560bb55) |
+| Same lender publishes offer B: lend 0.3 | offer #1, allowance 0.8 | [4113aaef…](https://stellar.expert/explorer/testnet/tx/4113aaef210e791fa0e5b5a0abc51050ade8cf76dccbda277f5530f3e79342e0) |
+| Owner borrows with offer A | 0.5 USDC straight to the owner | [2a973dd6…](https://stellar.expert/explorer/testnet/tx/2a973dd66eb3facd18a2d41f1e21a96a2e9469cd5af3931872b6cf034ad87b96) |
+| Ride, loan running | 0.02 maintenance, 0.054 lender, 0.126 owner | [17b30a92…](https://stellar.expert/explorer/testnet/tx/17b30a9260cad4198edee161c8f7736231c17563e136c7bbed5d1762ca4783e5) |
+| Lender cancels offer B | allowance back to 0 | [3a2b5286…](https://stellar.expert/explorer/testnet/tx/3a2b528692469769f1eed02030cdf8f437ea2191c120f58a126b0b4df724e7bb) |
+| Ride paid with a **passkey** | 0.01 maintenance, 0.027 lender, 0.063 owner | [841525ee…](https://stellar.expert/explorer/testnet/tx/841525ee88ef5bc0cc2030abb3940ef2eec71850ef814684e4c56a6bfa3fafd9) |
 
-The machine images and the film are AI-generated.
+Contract ids, WASM hashes and how long each entry stays alive (until about 5 March 2027): [`deployments/testnet-v2.md`](deployments/testnet-v2.md).
 
 ## Market fit: who needs this, and how big it is
 
@@ -63,45 +101,58 @@ The machine images and the film are AI-generated.
 
 **How ElevAsset makes money (planned, not in the contract yet):** **0.5 % of each fare** routed while a loan runs, plus **1 % of the principal** when an offer is accepted. On the robotaxi example above, that is about $12.50 a week during the loan and $300 at signing.
 
-## On testnet
-| What | Link |
+### The five machines of the demo
+
+| Machine | What it earns from | Comparable price |
+|---|---|---|
+| Robotaxi | Rides, day and night | under $30,000 (target) |
+| Reception robot | Welcoming guests at a front desk | $13,500 |
+| Restaurant robot | Serving tables | $15,900, or $1,215 a month |
+| Housekeeping robot | Rented by the day to hotels | $20,000, or $499 a month |
+| Patrol robot | Night inspection of industrial sites | about $75,000 |
+
+## Real vs simulated
+
+| Real (on Stellar testnet) | Simulated |
 |---|---|
-| `machine_loan` contract | [`CBKAIMGK4V5V3PDCBELO3OQVCB2UTGZHM7CKHG7ZHT3JCBA3KCSTQVUC`](https://stellar.expert/explorer/testnet/contract/CBKAIMGK4V5V3PDCBELO3OQVCB2UTGZHM7CKHG7ZHT3JCBA3KCSTQVUC) |
-| WASM upload | [tx b06f5022…](https://stellar.expert/explorer/testnet/tx/b06f5022a273bd08ef9f3838ec66a7dcd9fe184779f889cc47b38c037a36c4ae) |
-| Contract deploy | [tx 6eed63f4…](https://stellar.expert/explorer/testnet/tx/6eed63f4a3b8f95fcaf45f3e8605393537f5dc9f9a6106e8808622d752bcc777) |
+| Machine registry and revenue history, credit limit, lender offers, loans, the 3-way split of every fare, seizure, foreclosure and transfer of the machine, in one Soroban contract with testnet USDC | The machines themselves and their riders. A ride is a payment to the machine; nothing checks that a physical ride happened |
+| Passkey wallets (a Soroban smart account that checks a WebAuthn P-256 signature) and the sponsored network fee | The film and machine images (AI-generated) |
 
-### First real demo on testnet (machine #0, 16 Dec 2026)
-Loan of 2 USDC, 2.2 to repay, 0.2 every 5 min, 3 min grace, 30% of fares to the lender. Replay it with `scripts/demo-testnet.ps1`.
+The demo uses **minutes** instead of days (payment period 10 min, credit horizon 1 h) so judges can see a seizure live. Not audited.
 
-| Step | status | arrears | controller | Fare split (0.4 USDC) | Tx |
-|---|---|---|---|---|---|
-| Loan created | Current | 0 | owner | | [d8445ca9…](https://stellar.expert/explorer/testnet/tx/d8445ca9cf5e4f358feba06c6816f05081584ac2b1c721921edbca5a269aa51f) |
-| Ride 1, on schedule | Current | 0 | owner | 0.12 lender / 0.28 owner | [b81969c2…](https://stellar.expert/explorer/testnet/tx/b81969c2fcfc828a647996d63805f86e2158229d5e8eac9127501055a5fc6ffe) |
-| Installment missed, grace over | **Seized** | 0.08 | **lender** | | (no transaction needed) |
-| Ride 2, while seized | back to Current | 0 | owner | 0.176 lender (0.08 arrears + 30% of the rest) / 0.224 owner | [feaa4a4e…](https://stellar.expert/explorer/testnet/tx/feaa4a4ec21072e90e8a89d5aea6d1bf4de546e17feb16fca27e03452c48eb27) |
+## How it is built
 
-WASM hash: `58ac3699d0e56270f865fabcb18c37c497327639d8077704b8583dbf07178b77`
+| Part | Where | What |
+|---|---|---|
+| `machine_credit` (v2) | [`contracts/machine-credit`](contracts/machine-credit/src/lib.rs) | Register, pay a ride (waterfall split), credit limit, offers backed by a cumulative allowance, borrow, repay, settle foreclosure, transfer. Typed errors 101-112, an event on every state change. **26 tests** |
+| `machine_loan` (v1) | [`contracts/machine-loan`](contracts/machine-loan/src/lib.rs) | The first version: one loan per machine, seizure and recovery. **28 tests**. Live at [`CBKAIMGK…TQVUC`](https://stellar.expert/explorer/testnet/contract/CBKAIMGK4V5V3PDCBELO3OQVCB2UTGZHM7CKHG7ZHT3JCBA3KCSTQVUC), [demo of 16 Dec 2026](scripts/demo-testnet.ps1) |
+| `passkey_wallet` | [`contracts/passkey-wallet`](contracts/passkey-wallet/src/lib.rs) | Custom account: `__check_auth` verifies a WebAuthn passkey signature (secp256r1) over the Soroban auth payload. **8 tests** |
+| Web app | [`web/`](web) | Vite + @stellar/stellar-sdk + Varial (Freighter API). `web/api/` holds the two serverless functions that deploy a passkey wallet and submit a passkey payment, paying the fee from a testnet account |
 
-## How to run it yourself (3 steps)
+CI on every push: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, `stellar contract build`, web build.
+
+Credit limit = fares earned × horizon ÷ max(age, minimum history) × 50 %. A young machine is treated as at least `min_history` old, so one lucky hour cannot inflate its limit.
+
+## How to run it yourself
 1. Install [Node.js](https://nodejs.org) 20 or later, then clone this repository.
-2. In the `web` folder, run `npm install`, then `npm run dev`.
-3. Open http://localhost:5180. To pay, install **Varial** (ex-Freighter), switch it to **Testnet** and add test USDC.
+2. `cd web`, `npm install`, `npm run dev`, open http://localhost:5180. It reads the live testnet contracts.
+3. To pay with Varial: switch it to **Testnet** and add test USDC. Passkey payments locally need a funded testnet account as `FEE_SECRET` in `web/.env.local` (never commit it).
 
 Or simply use the live app: https://elevasset.vercel.app
 
 ## How to run the tests
 ```bash
-cargo test
+cargo test                                   # 62 tests: machine-credit 26, machine-loan 28, passkey-wallet 8
+stellar contract build --package machine-credit
 ```
 
 ## Status
-- [x] `machine_loan` contract: create_loan, pay_ride, repay, status, arrears, controller, preview_ride (15 tests)
-- [x] Testnet deployment (contract ID + tx links)
-- [x] Demo loan and real rides on testnet (seizure and recovery, see above)
-- [x] Web app: five machines, film, use a machine, finance a machine, my machine, for judges (Varial)
-- [x] Live link: https://elevasset.vercel.app
-- [x] "How to run" for judges
-- [ ] Passkey sign-in (pay a ride without a wallet extension)
+- [x] `machine_credit` v2: operate + borrow, seizure and foreclosure, deployed on testnet, real demo
+- [x] Web app: Operate (pay, QR, passkey) and Borrow (my machines, credit limit, offers, loan, lend)
+- [x] Pay a ride with a passkey, no wallet app, no XLM
+- [x] Contracts kept alive on testnet until about 5 March 2027
+- [ ] Verification script for judges
+- [ ] Platform fee (0.5 % of fares, 1 % at signing) in the contract
 
 ## Built with AI assistance
 The code was written with the help of an AI coding assistant (Claude), reviewed and run by the author.
