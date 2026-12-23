@@ -6,7 +6,7 @@
 
 A robotaxi, a delivery robot or a cleaning robot earns money every day. ElevAsset lets its owner borrow against what it has **proven it earns on-chain**, and every fare repays the lender **in the same second the rider pays**. Miss payments, and the fares go to the lender first. Miss too many, and the machine belongs to the lender, and keeps working.
 
-**Live app: https://elevasset.vercel.app** (Stellar testnet) · **[Demo video (1:20)](https://youtu.be/pdQk7Vlb5YM)** · **Contract:** [`CAOPI53V…ZJZEAK`](https://stellar.expert/explorer/testnet/contract/CAOPI53VBS6EWS3E2LKTMJQWT5R2RPP5BHFV7R3BGBTR2QTQ43ZJZEAK) · **68 tests** · Built for Stellar Hacks: Full Orbit (Dec 2026)
+**Live app: https://elevasset.vercel.app** (Stellar testnet) · **[Demo video (1:20)](https://youtu.be/pdQk7Vlb5YM)** · **Contract:** [`CAOPI53V…ZJZEAK`](https://stellar.expert/explorer/testnet/contract/CAOPI53VBS6EWS3E2LKTMJQWT5R2RPP5BHFV7R3BGBTR2QTQ43ZJZEAK) · **68 tests** · **[Real loan on mainnet](#verified-on-mainnet-one-small-real-loan-23-dec-2026)** · Built for Stellar Hacks: Full Orbit (Dec 2026)
 
 > **Trust model.** No admin key: nobody can upgrade, pause or drain the contract. The contract **never holds funds**: every fare is split into direct transfers from the rider to the maintenance reserve, the lender and the owner, and a loan goes straight from the lender to the owner. A lender's offer is backed by a token allowance, not a deposit.
 >
@@ -133,6 +133,24 @@ This exact path was tested with a brand-new account on 22 Dec 2026: [ad8c0f91…
 
 Contract ids, WASM hashes and how long each entry stays alive (until about 5 March 2027): [`deployments/testnet-v2.md`](deployments/testnet-v2.md).
 
+## Verified on mainnet: one small, real loan (23 Dec 2026)
+
+The same `machine_credit` v2.1 code (WASM `b80da897…`) runs on **Stellar mainnet** with Circle's real USDC, as a one-off proof with tiny amounts. The site and the judge path stay on testnet.
+
+**Contract:** [`CBSF6LZN…ZQQNCALV`](https://stellar.expert/explorer/public/contract/CBSF6LZNGQGAGTH5EO5ERTMCPHAVUJOGDKFDVZBFOVW3KDAQZQQNCALV) · 4 new accounts (operator, lender, owner, rider), no admin key.
+
+| Step | Result | Transaction |
+|---|---|---|
+| Upload and deploy, real USDC | contract live | [511f0b23…](https://stellar.expert/explorer/public/tx/511f0b232588ce10cd7b3677deef5e468f163b203413f470a294b2785d397664) · [dad5f2b9…](https://stellar.expert/explorer/public/tx/dad5f2b91b101a793419b567fcd9351513df64cbf31156525309f2f416822547) |
+| `register_machine` (robotaxi, 10 % maintenance) | machine #0 | [59d46c3d…](https://stellar.expert/explorer/public/tx/59d46c3dc533167a925722444684d7734943a5b4d458c6b59bf4e852ac1f9dcc) |
+| `publish_offer`: lend 1 USDC, get 1.05 back | offer #0 | [01022911…](https://stellar.expert/explorer/public/tx/010229110184ac15c705d2c726c27f1b7eb8f6bec0cd69ffac078e7cf48b4641) |
+| Ride 1, 1 USDC, co-signed by the operator | 0.10 maintenance, 0.90 owner | [fd66eeef…](https://stellar.expert/explorer/public/tx/fd66eeefe44bfe6773ba0d11e542bdca8a2a5da598241bcb21226f538848535e) |
+| Ride 2, 1 USDC, co-signed by the operator | 0.10 maintenance, 0.90 owner | [9359c2ce…](https://stellar.expert/explorer/public/tx/9359c2ce3bf3879f8b232da9adcd451eb00b993c9539e27fde0db732a6cecbab) |
+| `borrow` against the robotaxi | 1 USDC straight to the owner | [db4f5635…](https://stellar.expert/explorer/public/tx/db4f56351a3e96a0336c93a250798f9e488fe49e55fcc0e79c3a274b4047ab08) |
+| `repay` | 1.05 USDC straight to the lender | [dc8e9ad7…](https://stellar.expert/explorer/public/tx/dc8e9ad7454de06bac4d20a6eb90076988f5e48c28f0937dc75a35cb4f8de90d) |
+
+What it proves: the contract works with real money exactly as on testnet. What it does not: the machine is still simulated, the operator is our own account, and the contract is **not audited**, so it is a proof, not a product.
+
 ## Market fit: who needs this, and how big it is
 
 **The problem.** Earning machines are expensive and their owners are often small operators: a fleet owner with a few robotaxis, a hotel renting a housekeeping robot, a security firm with one patrol robot. Banks lend on paper credit history, not on what the machine actually earns. Lenders who do finance machines enforce repayment off-chain, with GPS trackers and remote "starter interrupt" kill switches, installed in about 2 million US cars ([NPR, 2014](https://www.npr.org/sections/alltechconsidered/2014/10/16/356693782/your-car-wont-start-did-you-make-the-loan-payment)).
@@ -202,7 +220,7 @@ We checked the three contracts against the 23 rules of the community checklist [
 | 3 | A new offer resets the lender's allowance expiry for all their open offers. | An earlier offer can expire sooner or later than published. | The site always publishes with the same far expiry (5 Mar 2027). Later, the contract keeps one budget per offer. |
 | 6 | The demo operator is our own server, and it co-signs any fare paid through the site. | In the demo, the guarantee is the mechanism, not the operator. | A real fleet operator co-signs only rides its vehicles recorded, and lenders choose which operators they trust. |
 
-None of these limits lets anyone take funds they were not sent. The contracts are on testnet and unaudited: a professional audit is needed before any mainnet use.
+None of these limits lets anyone take funds they were not sent. The contracts are unaudited. Apart from the one small mainnet proof above (a few USDC), they run on testnet: a professional audit is needed before any real use.
 
 ## How it is built
 
