@@ -240,11 +240,16 @@ CI on every push: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`,
 Credit limit = fares earned × horizon ÷ max(age, minimum history) × 50 %. A young machine is treated as at least `min_history` old, so one lucky hour cannot inflate its limit.
 
 ## How to run it yourself
-1. Install [Node.js](https://nodejs.org) 20 or later, then clone this repository.
-2. `cd web`, `npm install`, `npm run dev`, open http://localhost:5180. It reads the live testnet contracts.
-3. To pay with Varial: switch it to **Testnet** and add test USDC. Passkey payments locally need a funded testnet account as `FEE_SECRET` in `web/.env.local` (never commit it).
+One command starts the demo (needs [Node.js](https://nodejs.org) 20 or later):
 
-Or simply use the live app: https://elevasset.vercel.app
+```bash
+git clone https://github.com/GTANDAVA/ElevAsset && cd ElevAsset/web && npm install && npm run dev
+```
+
+Then open http://localhost:5180. It reads the live testnet contracts, so no deploy is needed.
+
+- **Environment variables:** none are needed to browse and pay with Varial (switch it to **Testnet** and add test USDC). Only passkey payments run locally need `FEE_SECRET` in `web/.env.local`: the secret key of any funded testnet account, which pays the sponsored network fee. Never commit it.
+- Or simply use the live app: https://elevasset.vercel.app
 
 ## How to run the tests
 ```bash
