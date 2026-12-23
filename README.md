@@ -6,7 +6,7 @@
 
 A robotaxi, a delivery robot or a cleaning robot earns money every day. ElevAsset lets its owner borrow against what it has **proven it earns on-chain**, and every fare repays the lender **in the same second the rider pays**. Miss payments, and the fares go to the lender first. Miss too many, and the machine belongs to the lender, and keeps working.
 
-**Live app: https://elevasset.vercel.app** (Stellar testnet) · **[Demo video (1:20)](https://youtu.be/pdQk7Vlb5YM)** · **Contract:** [`CAOPI53V…ZJZEAK`](https://stellar.expert/explorer/testnet/contract/CAOPI53VBS6EWS3E2LKTMJQWT5R2RPP5BHFV7R3BGBTR2QTQ43ZJZEAK) · **68 tests** · Built for Stellar Hacks: Full Orbit (Dec 2026)
+**Live app: https://elevasset.vercel.app** (Stellar testnet) · **[Demo video (1:20)](https://youtu.be/pdQk7Vlb5YM)** · **Contract:** [`CAOPI53V…ZJZEAK`](https://stellar.expert/explorer/testnet/contract/CAOPI53VBS6EWS3E2LKTMJQWT5R2RPP5BHFV7R3BGBTR2QTQ43ZJZEAK) · **[Mainnet proof](#mainnet-proof-23-dec-2026-small-and-one-off)** · **68 tests** · Built for Stellar Hacks: Full Orbit (Dec 2026)
 
 > **Trust model.** No admin key: nobody can upgrade, pause or drain the contract. The contract **never holds funds**: every fare is split into direct transfers from the rider to the maintenance reserve, the lender and the owner, and a loan goes straight from the lender to the owner. A lender's offer is backed by a token allowance, not a deposit.
 >
@@ -133,6 +133,25 @@ This exact path was tested with a brand-new account on 22 Dec 2026: [ad8c0f91…
 
 Contract ids, WASM hashes and how long each entry stays alive (until about 5 March 2027): [`deployments/testnet-v2.md`](deployments/testnet-v2.md).
 
+## Mainnet proof (23 Dec 2026, small and one-off)
+
+The same **machine_credit v2.1** code also ran once on **Stellar mainnet with real Circle USDC**, with fresh accounts made only for this proof (operator, lender, owner, rider: the owner is not the rider). The judge path above stays on testnet.
+
+Contract: [`CBSF6LZN…QNCALV`](https://stellar.expert/explorer/public/contract/CBSF6LZNGQGAGTH5EO5ERTMCPHAVUJOGDKFDVZBFOVW3KDAQZQQNCALV) (horizon 1 h, minimum history 10 min, mainnet USDC only).
+
+| Step | Result | Tx |
+|---|---|---|
+| Upload the contract code | WASM `b80da897…` | [511f0b23…](https://stellar.expert/explorer/public/tx/511f0b232588ce10cd7b3677deef5e468f163b203413f470a294b2785d397664) |
+| Deploy | contract created | [dad5f2b9…](https://stellar.expert/explorer/public/tx/dad5f2b91b101a793419b567fcd9351513df64cbf31156525309f2f416822547) |
+| Register a robotaxi, operated by the proof operator (10 % maintenance) | machine #0 | [59d46c3d…](https://stellar.expert/explorer/public/tx/59d46c3dc533167a925722444684d7734943a5b4d458c6b59bf4e852ac1f9dcc) |
+| Lender publishes an offer: lend 1 USDC, get 1.05 back | offer #0 | [01022911…](https://stellar.expert/explorer/public/tx/010229110184ac15c705d2c726c27f1b7eb8f6bec0cd69ffac078e7cf48b4641) |
+| Ride of 1 USDC, co-signed by the operator | 0.10 maintenance, 0.90 owner | [fd66eeef…](https://stellar.expert/explorer/public/tx/fd66eeefe44bfe6773ba0d11e542bdca8a2a5da598241bcb21226f538848535e) |
+| Ride of 1 USDC, co-signed by the operator | 0.10 maintenance, 0.90 owner | [9359c2ce…](https://stellar.expert/explorer/public/tx/9359c2ce3bf3879f8b232da9adcd451eb00b993c9539e27fde0db732a6cecbab) |
+| Owner borrows with offer #0, the robotaxi as collateral | 1 USDC straight to the owner | [db4f5635…](https://stellar.expert/explorer/public/tx/db4f56351a3e96a0336c93a250798f9e488fe49e55fcc0e79c3a274b4047ab08) |
+| Owner repays | 1.05 USDC to the lender, loan closed | [dc8e9ad7…](https://stellar.expert/explorer/public/tx/dc8e9ad7454de06bac4d20a6eb90076988f5e48c28f0937dc75a35cb4f8de90d) |
+
+Amounts are tiny on purpose. The rides are real transfers between our own accounts, not rides of a real vehicle. Seizure and foreclosure were shown on testnet only.
+
 ## Market fit: who needs this, and how big it is
 
 **The problem.** Earning machines are expensive and their owners are often small operators: a fleet owner with a few robotaxis, a hotel renting a housekeeping robot, a security firm with one patrol robot. Banks lend on paper credit history, not on what the machine actually earns. Lenders who do finance machines enforce repayment off-chain, with GPS trackers and remote "starter interrupt" kill switches, installed in about 2 million US cars ([NPR, 2014](https://www.npr.org/sections/alltechconsidered/2014/10/16/356693782/your-car-wont-start-did-you-make-the-loan-payment)).
@@ -166,7 +185,7 @@ Contract ids, WASM hashes and how long each entry stays alive (until about 5 Mar
 
 ## Real vs simulated
 
-| Real (on Stellar testnet) | Simulated |
+| Real (on Stellar testnet, and once on mainnet) | Simulated |
 |---|---|
 | Machine registry and revenue history (fares co-signed by the operator, self-payment refused), credit limit, lender offers, loans, the 3-way split of every fare, seizure, foreclosure and transfer of the machine, in one Soroban contract with testnet USDC | The machines, their riders and the fleet operator. In the demo the operator (our server) co-signs any fare paid through the site, up to 1 USDC; a real operator co-signs only the rides its vehicles recorded |
 | Passkey wallets (a Soroban smart account that checks a WebAuthn P-256 signature) and the sponsored network fee | The film and machine images (AI-generated) |
@@ -250,7 +269,7 @@ stellar contract build --package machine-credit
 
 | Area | Assumption or limit today |
 |---|---|
-| Network | Stellar **testnet** only, with testnet USDC. Contracts not audited. |
+| Network | The app runs on Stellar **testnet** with testnet USDC. One small proof ran on **mainnet** with real USDC (see above). Contracts not audited. |
 | Machines | No physical machine yet: machines, riders and the fleet operator are simulated; our server plays the demo operator. |
 | Revenue proof | The guarantee relies on the **operator** co-signing only real rides or rental days. A dishonest operator could still inflate revenue: each lender chooses which operators it trusts. |
 | Machine control | No real machine reads `controller()` yet; remote handover is a projection (see above). |
