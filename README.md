@@ -12,6 +12,31 @@ A robotaxi, a delivery robot or a cleaning robot earns money every day. ElevAsse
 >
 > **Revenue you can trust.** A fare only counts if the machine's **fleet operator co-signs it** (it vouches the ride happened), and an owner cannot pay their own machine. Each lender chooses which operator it trusts. In the demo, the operator is the ElevAsset server ("demo fleet").
 
+## The problems we solve
+
+| # | Problem today | What ElevAsset does |
+|---|---|---|
+| 1 | A machine that earns money every day **cannot borrow against that income**: banks look at the owner's file, not at what the machine earns. | The machine's **proven revenue sets its credit limit**. |
+| 2 | Lenders must **chase repayment**: invoices, reminders, debt collectors. | **Every fare repays the loan at the source**, in the same transaction as the payment. Nobody has to send an installment. |
+| 3 | Enforcing a default is **slow and costly**: GPS trackers, kill switches, tow trucks, courts. | Miss a payment and the fares go to the lender; miss three and the machine belongs to the lender. **The ledger clock decides**, no keeper, no admin. |
+| 4 | A seized machine is usually **stopped**, so its income is lost for everyone. | The machine **keeps working**, for the lender. |
+| 5 | Declared revenue can be **faked**. | Each payment is **co-signed by the fleet operator**, and an owner cannot pay their own machine. |
+| 6 | Paying in crypto is **too hard for a rider**. | A rider pays with a **passkey** (face or fingerprint): no wallet app, no XLM. |
+
+## Why a blockchain, and why Stellar
+
+**Why a blockchain.** Owner, lender, operator and rider do not trust each other. A shared ledger gives them one record of the machine's revenue that nobody can edit, splits each payment between them **atomically** (all or nothing), and enforces the loan terms with code instead of a servicer or a court. Any lender, anywhere, can read the same history and make an offer.
+
+**Why Stellar.**
+
+| Need | What Stellar gives |
+|---|---|
+| Split every small fare in 3 | Network fees of a fraction of a cent, and ledgers that close in about 5 seconds |
+| Real money, not a volatile token | **USDC** issued natively on Stellar, used from the contract through its Stellar Asset Contract |
+| Riders with no crypto app | **Passkeys** verified on-chain (secp256r1) in a Soroban smart account, with the network fee sponsored |
+| Rider + operator signatures on one payment | Soroban's built-in **multi-party authorization** |
+| Owners and lenders who want cash | Stellar's **anchors** and cash-out networks to move USDC to and from local money (not integrated yet) |
+
 ## One contract, two sides
 
 | Operate | Borrow |
@@ -216,9 +241,24 @@ stellar contract build --package machine-credit
 - [ ] Platform fee (0.5 % of fares, 1 % at signing) in the contract
 - [ ] Automatic rent for rented robots: the business authorizes once, then the rent is paid every day on its own
 
-## Roadmap
+## Projections (roadmap)
+- **Collateral that enforces itself.** A connected machine can read `controller()` and `can_use()` from the contract and obey: when seized it stops private use by the owner, when foreclosed it works for the lender or, as a last resort, drives itself back to the lender's depot. A regular car can be hidden; an autonomous machine hands itself in. This needs the manufacturer or fleet operator to agree to read the contract, may only stop a machine when it is parked and empty (never with a passenger), and must follow local repossession law. Today this is **simulated**: the contract exposes both functions, no real machine reads them yet.
 - **Finance the purchase of a new machine.** Today a machine borrows against the fares it has already earned. Next: the lender pays the **seller** directly, and the new machine is **pledged from day one**. The credit limit comes from the operator's commitment (the revenue it contracts for that machine) instead of past fares, and the first fares start repaying at once.
 - **Extra collateral, released as the machine proves its revenue.** A buyer with no machine history can add crypto or tokenized shares as extra collateral, valued by a price oracle (such as Reflector). As co-signed fares prove the machine's revenue, that extra collateral is released step by step, until the machine alone backs the loan.
+
+## Assumptions and limits as of 23 Dec 2026
+
+| Area | Assumption or limit today |
+|---|---|
+| Network | Stellar **testnet** only, with testnet USDC. Contracts not audited. |
+| Machines | No physical machine yet: machines, riders and the fleet operator are simulated; our server plays the demo operator. |
+| Revenue proof | The guarantee relies on the **operator** co-signing only real rides or rental days. A dishonest operator could still inflate revenue: each lender chooses which operators it trusts. |
+| Machine control | No real machine reads `controller()` yet; remote handover is a projection (see above). |
+| Credit formula | 50 % of the revenue over the horizon, horizon 1 h and minimum history 10 min in the demo: demo values, to be calibrated on real fleet data. |
+| Time | The demo uses minutes instead of days (payment period 10 min) so judges can see a seizure live. |
+| Market figures | The robotaxi example (125 rides a week, $20 a ride) is our own estimate from public Waymo figures, not a measured result. |
+| Business model | The 0.5 % and 1 % fees are planned, not in the contract yet. |
+| Legal | Lending licences, KYC of lenders and borrowers, and repossession rules depend on each country. Not covered by this prototype; business-to-business fleets are the first target. |
 
 ## Built with AI assistance
 The code was written with the help of an AI coding assistant (Claude), reviewed and run by the author.
