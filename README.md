@@ -180,7 +180,7 @@ What it proves: the contract works with real money exactly as on testnet. What i
 
 | Machine | What it earns from | Comparable price |
 |---|---|---|
-| Robotaxi | Rides, day and night | under $30,000 (target) |
+| Robotaxi | Rides, day and night | about $37,000 (build cost announced in 2022) |
 | Reception robot | Welcoming guests at a front desk | $13,500 |
 | Restaurant robot | Serving tables | $15,900, or $1,215 a month |
 | Housekeeping robot | Rented by the day to hotels | $20,000, or $499 a month |
