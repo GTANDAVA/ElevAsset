@@ -1,5 +1,5 @@
 {
- "total": 80.78,
+ "total": 80.0,
  "scenes": [
   {
    "scene": 1,
@@ -34,7 +34,7 @@
   {
    "scene": 6,
    "start": 67.92,
-   "length": 12.87,
+   "length": 12.08,
    "voice_at": 68.32
   }
  ]

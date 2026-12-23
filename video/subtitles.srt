@@ -71,9 +71,9 @@ Miss three, and the machine itself is transferred to the lender.
 No court, no tow truck, no admin: the clock and the contract decide.
 
 19
-00:01:08,316 --> 00:01:15,500
-No admin key, no funds held, sixty-eight tests, and one command to verify everything live on Stellar testnet.
+00:01:08,316 --> 00:01:14,633
+No admin key, no funds held, and every step is public: anyone can check it on Stellar testnet.
 
 20
-00:01:15,500 --> 00:01:19,784
+00:01:14,633 --> 00:01:19,000
 ElevAsset: the machine is the collateral, and the machine repays.
