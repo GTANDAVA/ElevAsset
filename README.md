@@ -2,11 +2,15 @@
 
 [![CI](https://github.com/GTANDAVA/ElevAsset/actions/workflows/ci.yml/badge.svg)](https://github.com/GTANDAVA/ElevAsset/actions/workflows/ci.yml)
 
-**The machine is the collateral. Its fares repay the loan.**
+**The machine is the collateral. Its revenue repays the loan.**
 
-A robotaxi, a delivery robot or a cleaning robot earns money every day. ElevAsset lets its owner borrow against what it has **proven it earns on-chain**, and every fare repays the lender **in the same second the rider pays**. Miss payments, and the fares go to the lender first. Miss too many, and the machine belongs to the lender, and keeps working.
+A robotaxi or a rented robot earns money every day, yet lenders look at its owner, not at what it earns. ElevAsset lets the owner borrow against what the machine has **proven it earns on-chain**, and every payment repays the lender **in the same transaction**. Miss payments, and the revenue goes to the lender first. Miss too many, and the machine **changes owner and keeps working**: no tow truck, no court, no lost income.
 
-**Live app: https://elevasset.vercel.app** (Stellar testnet) · **[Demo video (1:20)](https://youtu.be/pdQk7Vlb5YM)** · **Contract:** [`CAOPI53V…ZJZEAK`](https://stellar.expert/explorer/testnet/contract/CAOPI53VBS6EWS3E2LKTMJQWT5R2RPP5BHFV7R3BGBTR2QTQ43ZJZEAK) · **68 tests** · **[Real loan on mainnet](#verified-on-mainnet-one-small-real-loan-23-dec-2026)** · Built for Stellar Hacks: Full Orbit (Dec 2026)
+**What makes it different.** Revenue-based credit usually lends against a merchant's sales or a token. Here the **working machine itself** is the pledge: its credit limit, the split of every payment, seizure and foreclosure all live in one Soroban contract with no admin key.
+
+**Live on mainnet:** a real 1 USDC loan against a robotaxi, repaid at 1.05, with real USDC ([7 transactions](#verified-on-mainnet-one-small-real-loan-23-dec-2026)). The app and the judge path run on testnet.
+
+**Live app: https://elevasset.vercel.app** (Stellar testnet) · **[Demo video (1:20)](https://youtu.be/pdQk7Vlb5YM)** · **Contract:** [`CAOPI53V…ZJZEAK`](https://stellar.expert/explorer/testnet/contract/CAOPI53VBS6EWS3E2LKTMJQWT5R2RPP5BHFV7R3BGBTR2QTQ43ZJZEAK) · **68 tests** · Built for Stellar Hacks: Full Orbit (Dec 2026)
 
 > **Trust model.** No admin key: nobody can upgrade, pause or drain the contract. The contract **never holds funds**: every fare is split into direct transfers from the rider to the maintenance reserve, the lender and the owner, and a loan goes straight from the lender to the owner. A lender's offer is backed by a token allowance, not a deposit.
 >
