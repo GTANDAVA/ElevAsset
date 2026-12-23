@@ -23,7 +23,7 @@ export const MACHINES = {
     name: "Robotaxi", one: "taxi", does: "Drives passengers, day and night",
     photo: "/media/car-plaza.jpg", at: "86%", title: "Take a ride", sub: "You are the rider", pay: "Pay the fare", button: "Pay ride",
     unit: ["ride", "rides"], repays: "Its fares repay the loan",
-    price: "About $37,000", extra: "build cost announced in 2022", source: "https://electrek.co/2022/07/21/baidu-apollo-rt6-robotaxi/",
+    price: "Under $30,000", extra: "target price", source: "https://insideevs.com/news/736936/tesla-robotaxi-cybercab-price/",
   },
   patrol: {
     name: "Patrol robot", one: "patrol robot", does: "Rented by the night to industrial sites: patrols and inspects",
