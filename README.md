@@ -240,11 +240,19 @@ CI on every push: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`,
 Credit limit = fares earned × horizon ÷ max(age, minimum history) × 50 %. A young machine is treated as at least `min_history` old, so one lucky hour cannot inflate its limit.
 
 ## How to run it yourself
-1. Install [Node.js](https://nodejs.org) 20 or later, then clone this repository.
-2. `cd web`, `npm install`, `npm run dev`, open http://localhost:5180. It reads the live testnet contracts.
-3. To pay with Varial: switch it to **Testnet** and add test USDC. Passkey payments locally need a funded testnet account as `FEE_SECRET` in `web/.env.local` (never commit it).
+**Fastest:** use the live app, https://elevasset.vercel.app (testnet, nothing to install), and follow [For judges](#for-judges-5-minutes).
 
-Or simply use the live app: https://elevasset.vercel.app
+**Locally** (Node.js 20 or later). One command starts the demo:
+```bash
+git clone https://github.com/GTANDAVA/ElevAsset && cd ElevAsset/web && npm install && npm run dev
+```
+Open http://localhost:5180. The page reads the live testnet contracts.
+
+| Environment variable | Needed for | Value |
+|---|---|---|
+| `FEE_SECRET` (in `web/.env.local`, see [`web/.env.example`](web/.env.example), never commit it) | passkey payments and the operator's co-signature of a fare | secret key of a funded **testnet** account |
+
+Without `FEE_SECRET` you can browse every machine and loan, connect Varial, register a machine and publish an offer. **Paying a ride needs the fleet operator's signature**: on the live app the demo operator signs; locally it signs only if `FEE_SECRET` is the key of the account set as `OPERATOR` in [`web/src/config.js`](web/src/config.js) (change both to use your own operator).
 
 ## How to run the tests
 ```bash
