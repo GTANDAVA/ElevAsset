@@ -8,7 +8,7 @@ A robotaxi or a rented robot earns money every day, yet lenders look at its owne
 
 **What makes it different.** Revenue-based credit usually lends against a merchant's sales or a token. Here the **working machine itself** is the pledge: its credit limit, the split of every payment, seizure and foreclosure all live in one Soroban contract with no admin key.
 
-**Live on mainnet:** a real 1 USDC loan against a robotaxi, repaid at 1.05, with real USDC ([7 transactions](#verified-on-mainnet-one-small-real-loan-23-dec-2026)). The app and the judge path run on testnet.
+**Live on mainnet:** a real 1 USDC loan against a robotaxi, repaid at 1.05, with real USDC ([8 transactions](#verified-on-mainnet-one-small-real-loan-23-dec-2026)). The app and the judge path run on testnet.
 
 **Live app: https://elevasset.vercel.app** (Stellar testnet) · **[Demo video (1:20)](https://youtu.be/pdQk7Vlb5YM)** · **Contract:** [`CAOPI53V…ZJZEAK`](https://stellar.expert/explorer/testnet/contract/CAOPI53VBS6EWS3E2LKTMJQWT5R2RPP5BHFV7R3BGBTR2QTQ43ZJZEAK) · **68 tests** · Built for Stellar Hacks: Full Orbit (Dec 2026)
 
