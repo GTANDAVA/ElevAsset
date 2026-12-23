@@ -26,6 +26,11 @@
 //! Foreclosure happens once `foreclose_after` installments are unpaid past
 //! the grace window. The debt is then settled by the machine itself.
 //!
+//! **Revenue must be real.** Every fare is co-signed by the machine's
+//! operator (the fleet company that runs the meter), and an owner cannot
+//! pay their own machine. A lender's offer names the one operator it trusts,
+//! so a machine whose rides nobody vouches for cannot borrow from it.
+//!
 //! There is no admin key. Funds never stay in this contract: every transfer
 //! goes straight from the payer to the receiver. A lender's offer is backed
 //! by a token allowance, not by a deposit.
@@ -52,6 +57,8 @@ const TTL_EXTEND_TO: u32 = 7 * DAY_IN_LEDGERS;
 enum DataKey {
     /// (horizon_secs, min_history_secs), set once at deploy.
     Config,
+    /// The one token machines and offers use (testnet USDC), set once at deploy.
+    Token,
     NextMachine,
     NextOffer,
     Machine(u32),
@@ -68,6 +75,8 @@ pub struct Machine {
     pub kind: Symbol,
     /// Token the fares are paid in (testnet USDC via its SAC).
     pub token: Address,
+    /// Fleet operator that co-signs every fare: it vouches the ride happened.
+    pub operator: Address,
     /// Where the maintenance reserve goes (charging, cleaning, repairs).
     pub reserve_to: Address,
     pub reserve_bps: u32,
@@ -94,6 +103,10 @@ pub struct Offer {
     pub share_bps: u32,
     /// Unpaid installments (past grace) after which the machine goes to the lender.
     pub foreclose_after: u32,
+    /// The only operator whose machines may take this offer.
+    pub operator: Address,
+    /// Highest maintenance reserve a machine may take before the lender is paid.
+    pub max_reserve_bps: u32,
     /// Last ledger of the allowance that backs this offer.
     pub expiration_ledger: u32,
     pub open: bool,
@@ -159,6 +172,12 @@ pub enum Error {
     SameParty = 110,
     Foreclosed = 111,
     NotForeclosed = 112,
+    /// The owner (or the reserve account) paid their own machine.
+    SelfPaid = 113,
+    /// The machine's operator is not the one this offer trusts.
+    WrongOperator = 114,
+    /// The allowance behind this offer has expired.
+    OfferExpired = 115,
 }
 
 #[contractevent]
@@ -244,23 +263,30 @@ impl MachineCredit {
     /// credit limit (90 days on mainnet; minutes on the testnet demo).
     /// `min_history_secs`: a younger machine is treated as this old, so a
     /// lucky first hour cannot inflate its limit. Set once, no admin.
-    pub fn __constructor(env: Env, horizon_secs: u64, min_history_secs: u64) {
+    /// `token`: the only token fares and loans use (testnet USDC).
+    pub fn __constructor(env: Env, horizon_secs: u64, min_history_secs: u64, token: Address) {
         if horizon_secs == 0 || min_history_secs == 0 {
             panic!("horizon and min history must be > 0");
         }
         env.storage()
             .instance()
             .set(&DataKey::Config, &(horizon_secs, min_history_secs));
+        env.storage().instance().set(&DataKey::Token, &token);
+    }
+
+    /// The token every machine and offer uses.
+    pub fn token(env: Env) -> Address {
+        token_of(&env)
     }
 
     // ---------------- Operate ----------------
 
-    /// Register a machine. Returns its id.
+    /// Register a machine run by `operator`. Returns its id.
     pub fn register_machine(
         env: Env,
         owner: Address,
         kind: Symbol,
-        token: Address,
+        operator: Address,
         reserve_to: Address,
         reserve_bps: u32,
     ) -> Result<u32, Error> {
@@ -268,6 +294,7 @@ impl MachineCredit {
         if reserve_bps > MAX_RESERVE_BPS {
             return Err(Error::InvalidTerms);
         }
+        let token = token_of(&env);
         let id: u32 = env
             .storage()
             .instance()
@@ -277,6 +304,7 @@ impl MachineCredit {
             owner: owner.clone(),
             kind: kind.clone(),
             token,
+            operator,
             reserve_to,
             reserve_bps,
             registered_at: env.ledger().timestamp(),
@@ -299,6 +327,7 @@ impl MachineCredit {
 
     /// A rider pays a fare to the machine. Split at once by the waterfall:
     /// maintenance reserve, lender, owner. Recorded in the revenue history.
+    /// The machine's operator co-signs: it vouches that the ride happened.
     pub fn pay_ride(env: Env, machine_id: u32, rider: Address, fare: i128) -> Result<Split, Error> {
         rider.require_auth();
         if fare <= 0 {
@@ -306,6 +335,11 @@ impl MachineCredit {
         }
         let now = env.ledger().timestamp();
         let mut m = get_machine(&env, machine_id)?;
+        m.operator.require_auth();
+        // Paying yourself would only inflate the revenue history.
+        if rider == m.owner || rider == m.reserve_to {
+            return Err(Error::SelfPaid);
+        }
         // A foreclosure is settled before the fare: the lender is the owner now.
         if m.pledged {
             let loan = get_loan(&env, machine_id)?;
@@ -390,9 +424,14 @@ impl MachineCredit {
         grace_secs: u64,
         share_bps: u32,
         foreclose_after: u32,
+        operator: Address,
+        max_reserve_bps: u32,
         expiration_ledger: u32,
     ) -> Result<u32, Error> {
         lender.require_auth();
+        if token != token_of(&env) {
+            return Err(Error::WrongToken);
+        }
         if principal <= 0 || total_due < principal || installment <= 0 || installment > total_due {
             return Err(Error::InvalidAmount);
         }
@@ -401,6 +440,8 @@ impl MachineCredit {
             || share_bps == 0
             || share_bps > 10_000
             || foreclose_after < 2
+            || max_reserve_bps > MAX_RESERVE_BPS
+            || expiration_ledger < env.ledger().sequence()
         {
             return Err(Error::InvalidTerms);
         }
@@ -425,6 +466,8 @@ impl MachineCredit {
             grace_secs,
             share_bps,
             foreclose_after,
+            operator,
+            max_reserve_bps,
             expiration_ledger,
             open: true,
         };
@@ -478,6 +521,15 @@ impl MachineCredit {
         }
         if offer.lender == m.owner {
             return Err(Error::SameParty);
+        }
+        if offer.operator != m.operator {
+            return Err(Error::WrongOperator);
+        }
+        if m.reserve_bps > offer.max_reserve_bps {
+            return Err(Error::InvalidTerms);
+        }
+        if offer.expiration_ledger < env.ledger().sequence() {
+            return Err(Error::OfferExpired);
         }
         if offer.principal > limit_of(&env, &m) {
             return Err(Error::OverCreditLimit);
@@ -786,6 +838,10 @@ fn put<T: soroban_sdk::IntoVal<Env, soroban_sdk::Val>>(env: &Env, key: DataKey, 
     env.storage()
         .persistent()
         .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+fn token_of(env: &Env) -> Address {
+    env.storage().instance().get(&DataKey::Token).unwrap()
 }
 
 fn get_machine(env: &Env, id: u32) -> Result<Machine, Error> {

@@ -93,12 +93,12 @@
           <div class="block">
             <div><h2>It already happened on testnet</h2><p class="subline">Robotaxi #0, 22 December 2026</p></div>
             <ol class="trip">
-              <li><b>Machine registered</b><span>10% of each fare kept for maintenance</span><a data-tx="919b261ce9b91421484d36ba6b4e946835d6f765329c6499ee5635c86a216c1d">Transaction</a></li>
-              <li><b>Two rides, no loan</b><span>0.02 to maintenance, 0.18 to the owner, each time</span><a data-tx="f6fa7b8e9dac9d5992d59ffdc6e5742785fd8e4055204d1687eedcc057efed4d">Transaction</a></li>
-              <li><b>Credit limit: 1.08 USDC</b><span>Computed by the contract from those fares</span><em>Read for free</em></li>
-              <li><b>A lender publishes an offer</b><span>Lend 0.5, get 0.6 back, machine goes to the lender after 3 missed payments</span><a data-tx="8c7694383ae15ffbeb9a8248b4e072e72076f274e369aa9414ec851c2560bb55">Transaction</a></li>
-              <li><b>The owner borrows</b><span>The robotaxi is pledged, 0.5 USDC go straight to the owner</span><a data-tx="2a973dd66eb3facd18a2d41f1e21a96a2e9469cd5af3931872b6cf034ad87b96">Transaction</a></li>
-              <li><b>Ride, loan running</b><span>0.02 maintenance, 0.054 lender, 0.126 owner</span><a data-tx="17b30a9260cad4198edee161c8f7736231c17563e136c7bbed5d1762ca4783e5">Transaction</a></li>
+              <li><b>Machine registered</b><span>Operated by the demo fleet, 10% of each fare kept for maintenance</span><a data-tx="a29b7811cece1d1af940a7ca126a04d03f17d5c7924ed3fe2b39ed47e4dff8d6">Transaction</a></li>
+              <li><b>Two rides, co-signed by the operator</b><span>0.02 to maintenance, 0.18 to the owner, each time</span><a data-tx="4b0170ff2fd6209fc14c5f22c959c9cc4c5490e608892088baa270516d21ca9b">Transaction</a></li>
+              <li><b>The owner pays their own machine</b><span>Refused: fake revenue does not count</span><em>Refused</em></li>
+              <li><b>A lender publishes offers</b><span>Lend 0.5, get 0.6 back, trusts the demo fleet</span><a data-tx="3a84819a1d1682de74663291dc61c2d736b63c4ae22864c78aa719ea64ba2b85">Transaction</a></li>
+              <li><b>A new owner borrows</b><span>Its machine is pledged, 0.5 USDC go straight to the owner</span><a data-tx="dbae79d17a124c2e4107677ad6f4de4aa03da9505512f53e6ac475830a5519dc">Transaction</a></li>
+              <li><b>Ride, loan running</b><span>0.02 maintenance, 0.054 lender, 0.126 owner (previous contract)</span><a data-tx="17b30a9260cad4198edee161c8f7736231c17563e136c7bbed5d1762ca4783e5">Transaction</a></li>
             </ol>
           </div>
         </section>
@@ -203,7 +203,9 @@
               <label class="lab">Grace before seizure<span class="field"><input id="l-grace" type="number" value="5" /><span>min</span></span></label>
               <label class="lab">Your share of each fare<span class="field"><input id="l-share" type="number" value="30" /><span>%</span></span></label>
               <label class="lab">Machine is yours after<span class="field"><input id="l-foreclose" type="number" min="2" value="3" /><span>missed payments</span></span></label>
+              <label class="lab">Max maintenance share<span class="field"><input id="l-max-reserve" type="number" min="0" max="30" value="10" /><span>%</span></span></label>
             </div>
+            <p class="subline">You trust the <b>ElevAsset demo fleet</b> operator: only machines whose rides it co-signs can take this offer.</p>
             <p class="deal" id="deal"></p>
             <div class="row"><button id="lend" class="btn primary lg">Publish offer</button><span class="subline">Minutes are for the demo. A real loan would use days. The offer stays valid 7 days.</span></div>
           </div>
@@ -224,7 +226,7 @@
           <ol class="trip">
             <li><b>Get ready</b><span>Install Varial (ex-Freighter), switch to Testnet, fund the account with Friendbot and add the USDC asset, so the loan can reach you. No USDC needed</span></li>
             <li><b>Register a machine</b><span>In <a href="#garage">My machines</a>. A new machine has a credit limit of 0</span></li>
-            <li><b>Pay it twice with a passkey</b><span>On its page in <a href="#ride">Use a machine</a>, 0.30 USDC each. Your passkey wallet gets 1 test USDC. The credit limit becomes about 1.6 USDC</span></li>
+            <li><b>Pay it twice with a passkey</b><span>On its page in <a href="#ride">Use a machine</a>, 0.40 USDC each. Your passkey wallet gets 1 test USDC. The credit limit becomes about 2 USDC</span></li>
             <li><b>Borrow</b><span>On its machine page, take one of the open demo offers (0.5 USDC). The USDC arrives at once. With a second account you can also publish your own offer in <a href="#lend">Lend</a></span></li>
             <li class="stop"><b>Wait 15 minutes</b><span>Payment period, then grace: seized with no transaction. Two more periods: foreclosed, the machine is the lender's</span></li>
             <li><b>Pay a ride again</b><span>While seized, the overdue amount goes to the lender first. Once foreclosed, every fare goes to the new owner</span></li>

@@ -1,6 +1,12 @@
 // Everything that points at the chain, in one place. Used by the page and by the server (web/api).
-// machine_credit (v2): register a machine, pay it, borrow against it. See deployments/testnet-v2.md.
-export const CONTRACT_ID = "CBRBMYUVGRGTKKU5PM4XNK4HNKMS3TFWSCTYZJT6UKA7QHODSCLSHVTC";
+// machine_credit (v2.1): register a machine, pay it (co-signed by its operator), borrow against it.
+export const CONTRACT_ID = "CAOPI53VBS6EWS3E2LKTMJQWT5R2RPP5BHFV7R3BGBTR2QTQ43ZJZEAK";
+// The previous v2 (fares not co-signed), kept for its testnet history.
+export const V2_CONTRACT_ID = "CBRBMYUVGRGTKKU5PM4XNK4HNKMS3TFWSCTYZJT6UKA7QHODSCLSHVTC";
+// The demo fleet operator: it co-signs every fare paid through this site (the server holds its key, FEE_SECRET).
+export const OPERATOR = "GDWDS6SD5AE46LRJQPTPCRDJB2ZXJEM3WUPHBBTE7NMJUKNTPMOWU4XD";
+// Largest fare the demo operator vouches for (7 decimals).
+export const MAX_ATTESTED_FARE = 10_000_000n; // 1 USDC
 // The first contract (v1, one loan per machine), kept for its testnet history.
 export const V1_CONTRACT_ID = "CBKAIMGK4V5V3PDCBELO3OQVCB2UTGZHM7CKHG7ZHT3JCBA3KCSTQVUC";
 export const USDC_SAC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";

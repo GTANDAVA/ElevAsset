@@ -1,6 +1,9 @@
 // The catalogue. The contract only knows a loan number: the kind of machine is a label of this web app.
 // `at` is where the machine stands in its photo (horizontal %), used when the photo is cropped.
 // Prices are those of a comparable robot on the market, with the page they come from.
+// Two revenue models, same contract: a robotaxi is paid ride by ride by its rider; the other robots are
+// rented by a business (restaurant, hotel, office, plant), which pays a daily or nightly rent.
+// `unit` names one payment, `repays` is what pays the loan back.
 // Scenes of the film on the Discover page, in order, with the second where each one starts.
 export const DAY = [
   ["taxi", "8:00", "Drops a traveller in town", 0],
@@ -19,26 +22,31 @@ export const MACHINES = {
   taxi: {
     name: "Robotaxi", one: "taxi", does: "Drives passengers, day and night",
     photo: "/media/car-plaza.jpg", at: "86%", title: "Take a ride", sub: "You are the rider", pay: "Pay the fare", button: "Pay ride",
+    unit: ["ride", "rides"], repays: "Its fares repay the loan",
     price: "Under $30,000", extra: "target price", source: "https://insideevs.com/news/736936/tesla-robotaxi-cybercab-price/",
   },
   patrol: {
-    name: "Patrol robot", one: "patrol robot", does: "Patrols and inspects industrial sites through the night",
-    photo: "/media/robots/patrol.jpg", at: "40%", title: "Order a patrol", sub: "You run the site", pay: "Pay the patrol", button: "Pay patrol",
+    name: "Patrol robot", one: "patrol robot", does: "Rented by the night to industrial sites: patrols and inspects",
+    photo: "/media/robots/patrol.jpg", at: "40%", title: "Rent it for the night", sub: "You run the plant that rents it", pay: "Pay tonight's shift", button: "Pay shift",
+    unit: ["paid night", "paid nights"], repays: "Its rent repays the loan",
     price: "About $75,000", extra: "to buy, before options", source: "https://standardbots.com/articles/spot-robot",
   },
   host: {
-    name: "Reception robot", one: "reception robot", does: "Welcomes visitors and shows them the way",
-    photo: "/media/robots/host.jpg", at: "46%", title: "Book a host", sub: "You welcome the visitors", pay: "Pay the shift", button: "Pay shift",
+    name: "Reception robot", one: "reception robot", does: "Rented by the day to offices: welcomes visitors and shows them the way",
+    photo: "/media/robots/host.jpg", at: "46%", title: "Rent it for the day", sub: "You run the office that rents it", pay: "Pay today's rent", button: "Pay rent",
+    unit: ["paid day", "paid days"], repays: "Its rent repays the loan",
     price: "$13,500", extra: "to buy, before shipping and import fees", source: "https://www.robot-magazine.fr/top-7-robots-humanoides/",
   },
   home: {
     name: "Housekeeping robot", one: "housekeeping robot", does: "Rented by the day to hotels: tidies the rooms, folds the linen",
-    photo: "/media/robots/home.jpg", at: "70%", title: "Rent it for the day", sub: "You run the hotel", pay: "Pay the day", button: "Pay day",
+    photo: "/media/robots/home.jpg", at: "70%", title: "Rent it for the day", sub: "You run the hotel that rents it", pay: "Pay today's rent", button: "Pay rent",
+    unit: ["paid day", "paid days"], repays: "Its rent repays the loan",
     price: "$499 a month", extra: "to rent, or $20,000 to buy", source: "https://www.therobotreport.com/1x-announces-pre-order-launch-neo-humanoid-robot/",
   },
   waiter: {
-    name: "Restaurant robot", one: "restaurant robot", does: "Brings the dishes and clears the tables",
-    photo: "/media/robots/waiter.jpg", at: "42%", title: "Book a service", sub: "You run the restaurant", pay: "Pay the service", button: "Pay service",
+    name: "Restaurant robot", one: "restaurant robot", does: "Rented by the day to restaurants: brings the dishes, clears the tables",
+    photo: "/media/robots/waiter.jpg", at: "42%", title: "Rent it for the day", sub: "You run the restaurant that rents it", pay: "Pay today's rent", button: "Pay rent",
+    unit: ["paid day", "paid days"], repays: "Its rent repays the loan",
     price: "$15,900", extra: "to buy, or $1,215 a month", source: "https://resdiary.com/blog/what-is-a-robot-waiter?region=USW",
   },
 };

@@ -2,13 +2,13 @@
 // Two sides: Operate (pay a machine) and Borrow (pledge a machine, lend to machines).
 // Read-only calls are simulated (free). Writes are signed with Varial (ex-Freighter).
 import {
-  Account, Address, BASE_FEE, Contract, TransactionBuilder,
-  nativeToScVal, rpc, scValToNative, xdr,
+  Account, Address, BASE_FEE, Contract, Operation, TransactionBuilder,
+  inspectAuthEntry, nativeToScVal, rpc, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
 import { DAY, DUSK, FILM_LENGTH, MACHINES, NIGHT } from "./machines.js";
 import { isConnected, requestAccess, getNetwork, signTransaction } from "@stellar/freighter-api";
 import QRCode from "qrcode";
-import { CONTRACT_ID, EXPLORER as EXPERT, PASSPHRASE, RPC_URL, USDC_SAC } from "./config.js";
+import { CONTRACT_ID, EXPLORER as EXPERT, OPERATOR, PASSPHRASE, RPC_URL, USDC_SAC } from "./config.js";
 import { createWallet, passkeySupported, payWithPasskey, savedWallet } from "./passkey.js";
 // Any address works as the source of a simulation: nothing is signed or sent.
 const NULL_ACCOUNT = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
@@ -41,11 +41,16 @@ const ERRORS = {
   110: "The lender and the owner must be two different accounts.",
   111: "The machine was foreclosed: it belongs to the lender now.",
   112: "Not foreclosed yet.",
+  113: "You own this machine: a payment you make yourself does not count. Pay from another account or with a passkey.",
+  114: "This offer trusts another fleet operator than this machine's.",
+  115: "This offer has expired.",
 };
 // Symbol stored in the contract -> machine of the catalogue.
 const KIND = { robotaxi: "taxi", taxi: "taxi", patrol: "patrol", host: "host", home: "home", housekeeping: "home", waiter: "waiter" };
 const SYMBOL = { taxi: "robotaxi", patrol: "patrol", host: "host", home: "housekeeping", waiter: "waiter" };
 const kindOf = (m) => KIND[m?.kind] ?? "taxi";
+// "1 ride", "3 paid days": the unit of one payment for this kind of machine.
+const count = (m) => { const u = MACHINES[kindOf(m)].unit; return `${m.rides} ${u[m.rides === 1 ? 0 : 1]}`; };
 
 let me = null;      // connected address
 let current = null; // { id, m, loan, status, arrears, controller, limit } of the machine on screen
@@ -133,13 +138,34 @@ async function liveOffers() {
 }
 
 // ---------- write (signed with Varial) ----------
+// A fare only counts if the machine's fleet operator co-signs it. Simulate once to get the operator's
+// part of the authorization, have the demo operator sign it (/api/attest), and rebuild the transaction with it.
+async function withOperator(account, method, args) {
+  const seq = account.sequenceNumber();
+  const draft = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
+    .addOperation(contract.call(method, ...args)).setTimeout(180).build();
+  const sim = await server.simulateTransaction(draft);
+  if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(sim.error || "simulation failed");
+  log("The fleet operator co-signs the ride…");
+  const auth = await Promise.all((sim.result.auth || []).map(async (entry) => {
+    if (inspectAuthEntry(entry).address !== OPERATOR) return entry;
+    const r = await fetch("/api/attest", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ entry: entry.toXDR("base64") }) });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(body.error || "the operator did not co-sign");
+    return xdr.SorobanAuthorizationEntry.fromXDR(body.entry, "base64");
+  }));
+  return new TransactionBuilder(new Account(me, seq), { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
+    .addOperation(Operation.invokeContractFunction({ contract: CONTRACT_ID, function: method, args, auth })).setTimeout(180).build();
+}
+
 async function send(method, args, button) {
   if (!me) { log("Connect Varial first.", "err"); return null; }
   button.disabled = true;
   try {
     const account = await server.getAccount(me);
-    let tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
-      .addOperation(contract.call(method, ...args)).setTimeout(180).build();
+    let tx = method === "pay_ride" ? await withOperator(account, method, args)
+      : new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
+        .addOperation(contract.call(method, ...args)).setTimeout(180).build();
     tx = await server.prepareTransaction(tx);
     log(`Sign <b>${method}</b> in Varial…`);
     const signed = await signTransaction(tx.toXDR(), { networkPassphrase: PASSPHRASE, address: me });
@@ -241,8 +267,8 @@ async function refresh() {
     } else {
       nums([
         ["Earned", `${usdc(m.earned)} <small>USDC</small>`],
-        ["Rides", `${m.rides}`],
-        ["Maintenance", `${m.reserve_bps / 100}% <small>of each fare</small>`],
+        ["Paid", count(m)],
+        ["Maintenance", `${m.reserve_bps / 100}% <small>of each payment</small>`],
         ["Credit limit", `${usdc(lim)} <small>USDC</small>`],
         ["Owner", control],
       ]);
@@ -350,7 +376,7 @@ $("register").onclick = async () => {
   if (!(pct >= 0 && pct <= 30)) { log("The maintenance reserve must be between 0 and 30%.", "err"); return; }
   const to = $("reg-reserve-to").value.trim() || me;
   if (me && !/^[GC][A-Z2-7]{55}$/.test(to)) { log("Enter a valid G… address for the reserve, or leave it empty.", "err"); return; }
-  const id = await send("register_machine", [addr(me || NULL_ACCOUNT), sym(SYMBOL[regKind]), addr(USDC_SAC), addr(to || NULL_ACCOUNT), u32(Math.round(pct * 100))], $("register"));
+  const id = await send("register_machine", [addr(me || NULL_ACCOUNT), sym(SYMBOL[regKind]), addr(OPERATOR), addr(to || NULL_ACCOUNT), u32(Math.round(pct * 100))], $("register"));
   if (id !== null) {
     log(`${MACHINES[regKind].name} <b>#${id}</b> registered. Share its QR code to get paid.`, "ok");
     location.hash = `machine/${id}`;
@@ -368,7 +394,7 @@ async function showMine() {
     return `<a class="mini" href="#machine/${m.id}" style="--photo:url(${k.photo})" data-status="${st.key}">
       <span class="mini-photo"></span>
       <span><b>${k.name} #${m.id}</b><small class="pill">${st.label}</small></span>
-      <span><small>Earned</small>${usdc(m.earned)} USDC · ${m.rides} rides</span>
+      <span><small>Earned</small>${usdc(m.earned)} USDC · ${count(m)}</span>
       <span><small>${m.pledged ? "Pledged" : "Can borrow"}</small>${m.pledged ? "loan running" : `${usdc(lim ?? 0)} USDC`}</span>
     </a>`;
   }));
@@ -385,17 +411,18 @@ async function machinePanels() {
   $("settle-panel").hidden = !(c?.status === 4);
   $("credit-panel").hidden = !c || !!c.loan;
   if (!c || c.loan) return;
-  $("credit-line").innerHTML = `This ${MACHINES[kindOf(c.m)].one} earned <b>${usdc(c.m.earned)} USDC</b> in ${c.m.rides} rides. It can borrow up to <b>${usdc(c.limit)} USDC</b> now.`;
+  $("credit-line").innerHTML = `This ${MACHINES[kindOf(c.m)].one} earned <b>${usdc(c.m.earned)} USDC</b> in ${count(c.m)}. It can borrow up to <b>${usdc(c.limit)} USDC</b> now.`;
   $("credit-sub").textContent = mineNow ? "Pick an offer up to its credit limit. The USDC goes straight to you." : "Only its owner can pledge it. Connect the owner's account.";
   offersCache = (await liveOffers()).open;
-  const fits = offersCache.filter((o) => o.token === USDC_SAC && o.lender !== c.m.owner);
+  const fits = offersCache.filter((o) => o.token === USDC_SAC && o.lender !== c.m.owner
+    && o.operator === c.m.operator && c.m.reserve_bps <= o.max_reserve_bps);
   if (!fits.length) { $("offers-for-me").innerHTML = '<p class="muted">No open offer yet. A lender can publish one in <a href="#lend">Lend</a>.</p>'; return; }
   $("offers-for-me").innerHTML = fits.map((o) => offerCard(o, BigInt(o.principal) <= BigInt(c.limit) && mineNow
     ? `<button class="btn primary" data-accept="${o.id}">Borrow ${usdc(o.principal)} USDC</button>`
     : `<span class="subline">${BigInt(o.principal) > BigInt(c.limit) ? "Above its credit limit" : "Owner only"}</span>`)).join("");
   document.querySelectorAll("[data-accept]").forEach((b) => (b.onclick = async () => {
     const ok = await send("borrow", [u32(c.id), u32(Number(b.dataset.accept))], b);
-    if (ok !== null) log(`Borrowed. Your ${MACHINES[kindOf(c.m)].one} now repays the loan with its fares.`, "ok");
+    if (ok !== null) log(`Borrowed. Your ${MACHINES[kindOf(c.m)].one} now repays the loan with its ${kindOf(c.m) === "taxi" ? "fares" : "rent"}.`, "ok");
   }));
 }
 
@@ -422,6 +449,7 @@ $("lend").onclick = async () => {
     i128(toUnits($("l-principal").value)), i128(toUnits($("l-total").value)), i128(toUnits($("l-installment").value)),
     u64(Math.round(Number($("l-period").value) * 60)), u64(Math.round(Number($("l-grace").value) * 60)),
     u32(Math.round(Number($("l-share").value) * 100)), u32(Math.round(Number($("l-foreclose").value))),
+    addr(OPERATOR), u32(Math.round(Number($("l-max-reserve").value) * 100)),
     u32(latest + 7 * LEDGERS_PER_DAY),
   ], $("lend"));
   if (id !== null) log(`Offer <b>#${id}</b> published. It is visible to every machine owner.`, "ok");
@@ -506,7 +534,7 @@ function dress() {
   $("photo").style.setProperty("--at", m.at);
   const owner = page === "machine";
   $("live-title").textContent = owner ? `${m.name} #${machineId()}` : m.title;
-  $("live-sub").textContent = owner ? (current?.loan ? "Its fares repay the loan" : "Its work is its credit history") : m.sub;
+  $("live-sub").textContent = owner ? (current?.loan ? m.repays : "Its work is its credit history") : m.sub;
   $("pay-title").textContent = m.pay;
   $("pay").textContent = m.button;
 }

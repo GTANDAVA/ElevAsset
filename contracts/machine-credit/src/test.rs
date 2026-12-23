@@ -6,7 +6,7 @@ use soroban_sdk::{
     symbol_short,
     testutils::{Address as _, Events as _, Ledger},
     token::{StellarAssetClient, TokenClient},
-    Address, Env,
+    Address, Env, IntoVal,
 };
 
 const USDC: i128 = 10_000_000;
@@ -23,6 +23,7 @@ struct S<'a> {
     owner: Address,
     rider: Address,
     garage: Address,
+    fleet: Address,
 }
 
 fn setup() -> S<'static> {
@@ -37,10 +38,11 @@ fn setup() -> S<'static> {
     let owner = Address::generate(&env);
     let rider = Address::generate(&env);
     let garage = Address::generate(&env);
+    let fleet = Address::generate(&env);
     mint.mint(&lender, &(10_000 * USDC));
     mint.mint(&rider, &(100_000 * USDC));
     mint.mint(&owner, &(500 * USDC));
-    let id = env.register(MachineCredit, (HORIZON, MIN_HISTORY));
+    let id = env.register(MachineCredit, (HORIZON, MIN_HISTORY, sac.address()));
     let c = MachineCreditClient::new(&env, &id);
     S {
         env,
@@ -50,6 +52,7 @@ fn setup() -> S<'static> {
         owner,
         rider,
         garage,
+        fleet,
     }
 }
 
@@ -62,7 +65,7 @@ fn taxi(s: &S) -> u32 {
     s.c.register_machine(
         &s.owner,
         &symbol_short!("robotaxi"),
-        &s.usdc.address,
+        &s.fleet,
         &s.garage,
         &1_000,
     )
@@ -80,6 +83,8 @@ fn offer(s: &S) -> u32 {
         &GRACE,
         &3_000,
         &3,
+        &s.fleet,
+        &1_000,
         &10_000,
     )
 }
@@ -128,7 +133,7 @@ fn reserve_is_capped() {
         s.c.try_register_machine(
             &s.owner,
             &symbol_short!("waiter"),
-            &s.usdc.address,
+            &s.fleet,
             &s.garage,
             &3_001
         ),
@@ -235,6 +240,8 @@ fn bad_offers_are_rejected() {
             &grace,
             &share,
             &fc,
+            &s.fleet,
+            &1_000,
             &10_000,
         )
     };
@@ -251,7 +258,7 @@ fn lender_cannot_borrow_from_itself() {
     let id = s.c.register_machine(
         &s.lender,
         &symbol_short!("robotaxi"),
-        &s.usdc.address,
+        &s.fleet,
         &s.garage,
         &0,
     );
@@ -398,6 +405,7 @@ fn signatures_required() {
     s.c.pay_ride(&id, &s.rider, &USDC);
     let a = s.env.auths();
     assert!(a.iter().any(|(w, _)| *w == s.rider));
+    assert!(a.iter().any(|(w, _)| *w == s.fleet)); // operator co-signs
     assert!(!a.iter().any(|(w, _)| *w == s.owner || *w == s.lender));
 }
 
@@ -455,4 +463,131 @@ fn several_open_offers_from_one_lender_all_stay_backed() {
 fn error_codes_do_not_clash_with_token_errors() {
     assert_eq!(Error::InvalidAmount as u32, 101);
     assert_eq!(Error::NotForeclosed as u32, 112);
+    assert_eq!(Error::OfferExpired as u32, 115);
+}
+
+// ---------- Revenue must be real ----------
+
+#[test]
+fn owner_cannot_pay_their_own_machine() {
+    let s = setup();
+    let id = taxi(&s);
+    assert_eq!(
+        s.c.try_pay_ride(&id, &s.owner, &(100 * USDC)),
+        Err(Ok(Error::SelfPaid))
+    );
+    assert_eq!(
+        s.c.try_pay_ride(&id, &s.garage, &(100 * USDC)),
+        Err(Ok(Error::SelfPaid))
+    );
+    assert_eq!(s.c.machine(&id).earned, 0);
+}
+
+#[test]
+fn a_fare_needs_the_operator_signature() {
+    let s = setup();
+    let id = taxi(&s);
+    s.env.set_auths(&[]); // nobody signs
+    s.env.mock_auths(&[soroban_sdk::testutils::MockAuth {
+        address: &s.rider,
+        invoke: &soroban_sdk::testutils::MockAuthInvoke {
+            contract: &s.c.address,
+            fn_name: "pay_ride",
+            args: soroban_sdk::vec![
+                &s.env,
+                id.into_val(&s.env),
+                s.rider.into_val(&s.env),
+                (USDC).into_val(&s.env)
+            ],
+            sub_invokes: &[],
+        },
+    }]);
+    // The rider signed, the operator did not: the ride does not count.
+    assert!(s.c.try_pay_ride(&id, &s.rider, &USDC).is_err());
+    assert_eq!(s.c.machine(&id).rides, 0);
+}
+
+#[test]
+fn offer_only_lends_to_machines_of_its_operator() {
+    let s = setup();
+    let other_fleet = Address::generate(&s.env);
+    let id = s.c.register_machine(
+        &s.owner,
+        &symbol_short!("robotaxi"),
+        &other_fleet,
+        &s.garage,
+        &1_000,
+    );
+    s.c.pay_ride(&id, &s.rider, &(400 * USDC));
+    at(&s, MIN_HISTORY);
+    let o = offer(&s);
+    assert_eq!(s.c.try_borrow(&id, &o), Err(Ok(Error::WrongOperator)));
+}
+
+#[test]
+fn offer_caps_the_maintenance_reserve() {
+    let s = setup();
+    let id = s.c.register_machine(
+        &s.owner,
+        &symbol_short!("robotaxi"),
+        &s.fleet,
+        &s.garage,
+        &2_000, // 20 % > the offer's 10 %
+    );
+    s.c.pay_ride(&id, &s.rider, &(400 * USDC));
+    at(&s, MIN_HISTORY);
+    let o = offer(&s);
+    assert_eq!(s.c.try_borrow(&id, &o), Err(Ok(Error::InvalidTerms)));
+}
+
+#[test]
+fn expired_offer_cannot_be_taken_or_published() {
+    let s = setup();
+    let id = proven_taxi(&s);
+    let o = offer(&s); // allowance until ledger 10,000
+    s.env.ledger().set_sequence_number(10_001);
+    assert_eq!(s.c.try_borrow(&id, &o), Err(Ok(Error::OfferExpired)));
+    assert_eq!(
+        s.c.try_publish_offer(
+            &s.lender,
+            &s.usdc.address,
+            &(100 * USDC),
+            &(110 * USDC),
+            &(10 * USDC),
+            &PERIOD,
+            &GRACE,
+            &3_000,
+            &3,
+            &s.fleet,
+            &1_000,
+            &10_000,
+        ),
+        Err(Ok(Error::InvalidTerms))
+    );
+}
+
+#[test]
+fn only_the_contract_token_is_accepted() {
+    let s = setup();
+    let fake = s
+        .env
+        .register_stellar_asset_contract_v2(Address::generate(&s.env));
+    assert_eq!(s.c.token(), s.usdc.address);
+    assert_eq!(
+        s.c.try_publish_offer(
+            &s.lender,
+            &fake.address(),
+            &(100 * USDC),
+            &(110 * USDC),
+            &(10 * USDC),
+            &PERIOD,
+            &GRACE,
+            &3_000,
+            &3,
+            &s.fleet,
+            &1_000,
+            &10_000,
+        ),
+        Err(Ok(Error::WrongToken))
+    );
 }

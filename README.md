@@ -6,17 +6,28 @@
 
 A robotaxi, a delivery robot or a cleaning robot earns money every day. ElevAsset lets its owner borrow against what it has **proven it earns on-chain**, and every fare repays the lender **in the same second the rider pays**. Miss payments, and the fares go to the lender first. Miss too many, and the machine belongs to the lender, and keeps working.
 
-**Live app: https://elevasset.vercel.app** (Stellar testnet) · **Contract:** [`CBRBMYUV…SCLSHVTC`](https://stellar.expert/explorer/testnet/contract/CBRBMYUVGRGTKKU5PM4XNK4HNKMS3TFWSCTYZJT6UKA7QHODSCLSHVTC) · **62 tests** · Built for Stellar Hacks: Full Orbit (Dec 2026)
+**Live app: https://elevasset.vercel.app** (Stellar testnet) · **[Demo video (1:20)](https://youtu.be/pdQk7Vlb5YM)** · **Contract:** [`CAOPI53V…ZJZEAK`](https://stellar.expert/explorer/testnet/contract/CAOPI53VBS6EWS3E2LKTMJQWT5R2RPP5BHFV7R3BGBTR2QTQ43ZJZEAK) · **68 tests** · Built for Stellar Hacks: Full Orbit (Dec 2026)
 
 > **Trust model.** No admin key: nobody can upgrade, pause or drain the contract. The contract **never holds funds**: every fare is split into direct transfers from the rider to the maintenance reserve, the lender and the owner, and a loan goes straight from the lender to the owner. A lender's offer is backed by a token allowance, not a deposit.
+>
+> **Revenue you can trust.** A fare only counts if the machine's **fleet operator co-signs it** (it vouches the ride happened), and an owner cannot pay their own machine. Each lender chooses which operator it trusts. In the demo, the operator is the ElevAsset server ("demo fleet").
 
 ## One contract, two sides
 
 | Operate | Borrow |
 |---|---|
 | A rider scans the QR on the machine and pays the fare (with Varial, or a **passkey**: face, fingerprint, no wallet app, no XLM). | The owner sees the machine's **credit limit**, computed by the contract from its recorded fares. |
-| The contract splits the fare at once: **maintenance reserve → lender → owner**. | A lender publishes an **offer** (amount, repayment, period, grace, share, foreclosure threshold). |
-| Every fare is recorded: that is the machine's **credit history**. | The owner pledges the machine and accepts the offer: the USDC arrives at once. The fares repay it. |
+| The contract splits the fare at once: **maintenance reserve → lender → owner**. | A lender publishes an **offer** (amount, repayment, period, grace, share, foreclosure threshold, **the operator it trusts**, max maintenance share). |
+| Every fare **co-signed by the fleet operator** is recorded: that is the machine's **credit history**. | The owner pledges the machine and accepts the offer: the USDC arrives at once. The fares repay it. |
+
+### Two revenue models, one contract
+
+| Machine | Who pays | What |
+|---|---|---|
+| Robotaxi | each **rider** | every ride |
+| Restaurant, housekeeping, reception, patrol robot | the **business that rents it** (restaurant, hotel, office, plant) | a daily (or nightly) rent, as in robot-as-a-service |
+
+Both go through the same `pay_ride` and the same split. For a rented robot, the co-signing operator is the **rental company**, which confirms the robot actually worked that day. A robot used by its own owner proves no revenue (the money only moves between the owner's pockets), so the contract refuses it and that robot cannot borrow. Reference rents on the site: $1,215 a month for a restaurant robot (about $40 a day), $499 a month for a housekeeping robot.
 
 ### How it works: one fare, one transaction
 
@@ -25,6 +36,7 @@ A robotaxi, a delivery robot or a cleaning robot earns money every day. ElevAsse
    │
    ▼
  machine_credit.pay_ride(machine, rider, fare)      holds nothing, only routes
+   │  signed by the rider AND co-signed by the machine's fleet operator; refused if the owner pays
    │  reads the loan state from the ledger clock: Free / Current / Late / Seized / Foreclosed
    │
    ├──► 1. MAINTENANCE RESERVE   reserve % of the fare (charging, cleaning, repairs)
@@ -57,31 +69,42 @@ The state is **recomputed from the ledger clock on every call**: no keeper, no a
 3. Check the transactions below on stellar.expert.
 
 **Pay a ride with a passkey (1 min, any phone or laptop with a passkey)**
-4. On the Robotaxi #0 page, press **Pay with a passkey**. A wallet is created for your passkey and gets 1 test USDC; the server pays the network fee. Approve with your face or fingerprint: the fare is split in 3 on-chain, with a link to the transaction.
+4. On the Robotaxi #0 page, press **Pay with a passkey**. A wallet is created for your passkey and gets 1 test USDC; the server pays the network fee and co-signs the fare as the demo fleet operator. Approve with your face or fingerprint: the fare is split in 3 on-chain, with a link to the transaction.
 
 **Borrow with your own machine (about 5 min, one testnet account, no USDC needed)**
 5. Install Varial (ex-Freighter), switch to **Testnet**, fund the account with Friendbot, and add the **USDC** asset (a trustline, so the loan can reach you).
 6. **My machines**: connect Varial and **register** a machine (a new machine has a credit limit of 0).
-7. Open its page with **Use a machine** and **pay it twice with a passkey** (0.30 USDC each, paid from the 1 test USDC the passkey wallet receives). Its credit limit becomes about 1.6 USDC.
+7. Open its page with **Use a machine** and **pay it twice with a passkey** (0.40 USDC each, the default price, paid from the 1 test USDC the passkey wallet receives). Paying it from your own Varial account is refused: an owner cannot pay their own machine. Its credit limit becomes about 2 USDC.
 8. Back on its machine page: **Borrow 0.5 USDC** from one of the open demo offers (valid until 5 March 2027). The USDC arrives at once.
 9. Wait one period plus the grace (15 min): the machine is **seized**, with no transaction. Two more periods: **foreclosed**, it belongs to the demo lender.
 
-This exact path was tested with a brand-new account on 22 Dec 2026: [2 passkey rides](https://stellar.expert/explorer/testnet/tx/9b5cffc8fcccb170ee57e8f8cf7c364b8f13ff65a742966e87f256e554cab92e), credit limit 1.62 USDC, [borrow from offer #7](https://stellar.expert/explorer/testnet/tx/be2bf77c248191072ec54346576a4d30b84bf0a0ee14c12060461c82b339fadf). With a second account you can also be the lender: **Lend** → publish an offer.
+This exact path was tested with a brand-new account on 22 Dec 2026: [ad8c0f91…](https://stellar.expert/explorer/testnet/tx/ad8c0f914adaa39dc0a5571ab51ba95036d7530bc23c33e8dc0388dbc9faa5f7) passkey ride, [2ff612a8…](https://stellar.expert/explorer/testnet/tx/2ff612a8731b5c012f751c0d1e1177560e68be265482e144dd391c48b855b4a9) Varial ride (operator co-sign through `/api/attest`), credit limit 1.62 USDC, [dbae79d1…](https://stellar.expert/explorer/testnet/tx/dbae79d17a124c2e4107677ad6f4de4aa03da9505512f53e6ac475830a5519dc) borrow from offer #5. With a second account you can also be the lender: **Lend** → publish an offer.
 
 ## Verified on testnet (22 Dec 2026)
 
+**machine_credit v2.1** ([`CAOPI53V…ZJZEAK`](https://stellar.expert/explorer/testnet/contract/CAOPI53VBS6EWS3E2LKTMJQWT5R2RPP5BHFV7R3BGBTR2QTQ43ZJZEAK)): fares co-signed by the fleet operator.
+
 | Step | Result | Tx |
 |---|---|---|
-| Register a robotaxi (10% maintenance reserve) | machine #0 | [919b261c…](https://stellar.expert/explorer/testnet/tx/919b261ce9b91421484d36ba6b4e946835d6f765329c6499ee5635c86a216c1d) |
-| Ride, no loan | 0.02 maintenance, 0.18 owner | [f6fa7b8e…](https://stellar.expert/explorer/testnet/tx/f6fa7b8e9dac9d5992d59ffdc6e5742785fd8e4055204d1687eedcc057efed4d) |
-| Ride, no loan | 0.02 maintenance, 0.18 owner | [ccdf7f28…](https://stellar.expert/explorer/testnet/tx/ccdf7f28a2e0df06ac38c2b8c016b49707e6006120c338846ba6a6d036428909) |
-| `credit_limit` | **1.08 USDC** from those fares | read for free |
-| Lender publishes offer A: lend 0.5, get 0.6 back, foreclosure after 3 missed | offer #0 | [8c769438…](https://stellar.expert/explorer/testnet/tx/8c7694383ae15ffbeb9a8248b4e072e72076f274e369aa9414ec851c2560bb55) |
-| Same lender publishes offer B: lend 0.3 | offer #1, allowance 0.8 | [4113aaef…](https://stellar.expert/explorer/testnet/tx/4113aaef210e791fa0e5b5a0abc51050ade8cf76dccbda277f5530f3e79342e0) |
-| Owner borrows with offer A | 0.5 USDC straight to the owner | [2a973dd6…](https://stellar.expert/explorer/testnet/tx/2a973dd66eb3facd18a2d41f1e21a96a2e9469cd5af3931872b6cf034ad87b96) |
+| Deploy (horizon 1 h, min history 10 min, testnet USDC only) | contract created | [7b77617f…](https://stellar.expert/explorer/testnet/tx/7b77617fd415ea373e7e74cca8624a72db7f236afc95bf67405f38f5f3e77255) |
+| Register a robotaxi, operated by the demo fleet (10% maintenance) | machine #0 | [a29b7811…](https://stellar.expert/explorer/testnet/tx/a29b7811cece1d1af940a7ca126a04d03f17d5c7924ed3fe2b39ed47e4dff8d6) |
+| Ride co-signed by the operator | 0.02 maintenance, 0.18 owner | [4b0170ff…](https://stellar.expert/explorer/testnet/tx/4b0170ff2fd6209fc14c5f22c959c9cc4c5490e608892088baa270516d21ca9b) |
+| Ride co-signed by the operator | 0.02 maintenance, 0.18 owner | [d2139a7d…](https://stellar.expert/explorer/testnet/tx/d2139a7d7927a186795991d308b511a0c0af623fe7628d38afc1578214e8ba99) |
+| **Owner pays their own machine** | **refused** (error 113 SelfPaid, caught in simulation) | none |
+| **Ride without the operator's signature** | **refused** by the network | `69630218…` (failed, as expected) |
+| Lender publishes 6 offers: lend 0.5, get 0.6 back, trusts the demo fleet, max 10% maintenance | offers #0-#5, valid until 5 Mar 2027 | [3a84819a…](https://stellar.expert/explorer/testnet/tx/3a84819a1d1682de74663291dc61c2d736b63c4ae22864c78aa719ea64ba2b85) |
+| New account: ride paid with a **passkey** (operator = transaction source) | 0.03 maintenance, 0.27 owner | [ad8c0f91…](https://stellar.expert/explorer/testnet/tx/ad8c0f914adaa39dc0a5571ab51ba95036d7530bc23c33e8dc0388dbc9faa5f7) |
+| New account: ride paid from a wallet (operator co-signs via `/api/attest`) | 0.03 maintenance, 0.27 owner | [2ff612a8…](https://stellar.expert/explorer/testnet/tx/2ff612a8731b5c012f751c0d1e1177560e68be265482e144dd391c48b855b4a9) |
+| New account borrows with offer #5 | 0.5 USDC straight to the owner | [dbae79d1…](https://stellar.expert/explorer/testnet/tx/dbae79d17a124c2e4107677ad6f4de4aa03da9505512f53e6ac475830a5519dc) |
+
+**machine_credit v2** (previous, fares not co-signed, still live at [`CBRBMYUV…SCLSHVTC`](https://stellar.expert/explorer/testnet/contract/CBRBMYUVGRGTKKU5PM4XNK4HNKMS3TFWSCTYZJT6UKA7QHODSCLSHVTC)): loan, lender share, seizure and foreclosure seen live on robotaxi #0.
+
+| Step | Result | Tx |
+|---|---|---|
+| Owner borrows 0.5 USDC | straight to the owner | [2a973dd6…](https://stellar.expert/explorer/testnet/tx/2a973dd66eb3facd18a2d41f1e21a96a2e9469cd5af3931872b6cf034ad87b96) |
 | Ride, loan running | 0.02 maintenance, 0.054 lender, 0.126 owner | [17b30a92…](https://stellar.expert/explorer/testnet/tx/17b30a9260cad4198edee161c8f7736231c17563e136c7bbed5d1762ca4783e5) |
-| Lender cancels offer B | allowance back to 0 | [3a2b5286…](https://stellar.expert/explorer/testnet/tx/3a2b528692469769f1eed02030cdf8f437ea2191c120f58a126b0b4df724e7bb) |
-| Ride paid with a **passkey** | 0.01 maintenance, 0.027 lender, 0.063 owner | [841525ee…](https://stellar.expert/explorer/testnet/tx/841525ee88ef5bc0cc2030abb3940ef2eec71850ef814684e4c56a6bfa3fafd9) |
+| Ride paid with a passkey | 0.01 maintenance, 0.027 lender, 0.063 owner | [841525ee…](https://stellar.expert/explorer/testnet/tx/841525ee88ef5bc0cc2030abb3940ef2eec71850ef814684e4c56a6bfa3fafd9) |
+| 3 payments missed | **foreclosed**: the machine is the lender's, every fare goes to it | no transaction needed |
 
 Contract ids, WASM hashes and how long each entry stays alive (until about 5 March 2027): [`deployments/testnet-v2.md`](deployments/testnet-v2.md).
 
@@ -120,7 +143,7 @@ Contract ids, WASM hashes and how long each entry stays alive (until about 5 Mar
 
 | Real (on Stellar testnet) | Simulated |
 |---|---|
-| Machine registry and revenue history, credit limit, lender offers, loans, the 3-way split of every fare, seizure, foreclosure and transfer of the machine, in one Soroban contract with testnet USDC | The machines themselves and their riders. A ride is a payment to the machine; nothing checks that a physical ride happened |
+| Machine registry and revenue history (fares co-signed by the operator, self-payment refused), credit limit, lender offers, loans, the 3-way split of every fare, seizure, foreclosure and transfer of the machine, in one Soroban contract with testnet USDC | The machines, their riders and the fleet operator. In the demo the operator (our server) co-signs any fare paid through the site, up to 1 USDC; a real operator co-signs only the rides its vehicles recorded |
 | Passkey wallets (a Soroban smart account that checks a WebAuthn P-256 signature) and the sponsored network fee | The film and machine images (AI-generated) |
 
 The demo uses **minutes** instead of days (payment period 10 min, credit horizon 1 h) so judges can see a seizure live. Not audited.
@@ -133,20 +156,26 @@ We checked the three contracts against the 23 rules of the community checklist [
 
 - **No admin key, no upgrade.** Nobody can pause, drain or change a contract after deploy. Config is set once in `__constructor`.
 - **Funds never sit in a contract.** Every fare, loan and repayment goes straight from payer to receiver, so there is nothing to steal from the contract.
-- **The right party signs.** The rider signs `pay_ride`, the lender signs `publish_offer` and `cancel_offer`, the owner signs `borrow` and `transfer_machine`, and the borrower signs `repay`. `settle_foreclosure` needs no signature because it only writes down what the clock decided.
+- **The right party signs.** The rider and the machine's fleet operator sign `pay_ride`, the lender signs `publish_offer` and `cancel_offer`, the owner signs `borrow` and `transfer_machine`, and the borrower signs `repay`. `settle_foreclosure` needs no signature because it only writes down what the clock decided.
 - **Allowances add up.** Several offers from one lender add to one allowance, and cancelling one offer takes back only its share (bug found and fixed on 22 Dec, with a test).
-- **Overflow checks are on** in release builds. Rounding always favours the payer, never the contract. There are no loops over growing lists. Errors are typed (101-112), and every state change emits an event.
+- **Overflow checks are on** in release builds. Rounding always favours the payer, never the contract. There are no loops over growing lists. Errors are typed (101-115), and every state change emits an event.
 - **Passkey wallet:** the signed challenge must be this exact transaction, the user must be present, and the P-256 signature is checked by the host. The key cannot be changed.
 
-**Known limits (by design for the hackathon, fixed in production)**
+**Fixed in v2.1 (22 Dec 2026)**
+
+| # | Limit found | Fix |
+|---|---|---|
+| 1 | **Revenue history could be faked**: an owner paid their own machine from a second account and raised its credit limit. | Every fare must be **co-signed by the machine's fleet operator**, and the owner (or its reserve account) cannot be the rider (error 113). An offer names the operator the lender trusts (error 114). |
+| 2 | The owner chose the maintenance reserve (up to 30 %), paid before the lender's share. | An offer sets a **maximum reserve**: a machine above it cannot take the offer. |
+| 4 | An offer whose allowance expired still looked open, and `borrow` failed at the token transfer. | `borrow` checks the expiry first (error 115), and the site hides expired offers. |
+| 5 | A machine could be registered with any token. | The token is set once in the constructor: **testnet USDC only**. |
+
+**Known limits left (by design for the hackathon)**
 
 | # | Limit | Why it matters | Production answer |
 |---|---|---|---|
-| 1 | **Revenue history can be faked.** Anyone can pay their own machine from a second account, even their own passkey wallet, and raise its credit limit. | A lender could lend against fake revenue. | Fares come from the fleet operator's signed ride feed (an oracle). Lenders lend only to machines from approved operators. |
-| 2 | The owner chooses `reserve_to` and `reserve_bps` (max 30 %) at registration. | Up to 30 % of each fare is paid before the lender's share. | Offers carry a maximum reserve, and the reserve goes to an approved maintenance provider. |
-| 3 | A new offer resets the lender's allowance expiry for all their open offers. | An earlier offer can expire sooner or later than published. | The site always publishes with the same far expiry (5 Mar 2027). Later, the contract keeps one budget per offer and checks it in `borrow`. |
-| 4 | An offer whose allowance expired still shows as open. `borrow` then fails at the token transfer. | No loss, only a confusing error. | Check `expiration_ledger` in `borrow` and hide expired offers in the site. |
-| 5 | A machine can be registered with any token. | No loss for lenders (an offer must use the same token), but a rider could pay in a fake token. | The site lists testnet USDC machines only. In production, use a token allowlist. |
+| 3 | A new offer resets the lender's allowance expiry for all their open offers. | An earlier offer can expire sooner or later than published. | The site always publishes with the same far expiry (5 Mar 2027). Later, the contract keeps one budget per offer. |
+| 6 | The demo operator is our own server, and it co-signs any fare paid through the site. | In the demo, the guarantee is the mechanism, not the operator. | A real fleet operator co-signs only rides its vehicles recorded, and lenders choose which operators they trust. |
 
 None of these limits lets anyone take funds they were not sent. The contracts are on testnet and unaudited: a professional audit is needed before any mainnet use.
 
@@ -154,10 +183,10 @@ None of these limits lets anyone take funds they were not sent. The contracts ar
 
 | Part | Where | What |
 |---|---|---|
-| `machine_credit` (v2) | [`contracts/machine-credit`](contracts/machine-credit/src/lib.rs) | Register, pay a ride (waterfall split), credit limit, offers backed by a cumulative allowance, borrow, repay, settle foreclosure, transfer. Typed errors 101-112, an event on every state change. **26 tests** |
+| `machine_credit` (v2.1) | [`contracts/machine-credit`](contracts/machine-credit/src/lib.rs) | Register, pay a ride (waterfall split, co-signed by the fleet operator), credit limit, offers backed by a cumulative allowance, borrow, repay, settle foreclosure, transfer. Typed errors 101-115, an event on every state change. **32 tests** |
 | `machine_loan` (v1) | [`contracts/machine-loan`](contracts/machine-loan/src/lib.rs) | The first version: one loan per machine, seizure and recovery. **28 tests**. Live at [`CBKAIMGK…TQVUC`](https://stellar.expert/explorer/testnet/contract/CBKAIMGK4V5V3PDCBELO3OQVCB2UTGZHM7CKHG7ZHT3JCBA3KCSTQVUC), [demo of 16 Dec 2026](scripts/demo-testnet.ps1) |
 | `passkey_wallet` | [`contracts/passkey-wallet`](contracts/passkey-wallet/src/lib.rs) | Custom account: `__check_auth` verifies a WebAuthn passkey signature (secp256r1) over the Soroban auth payload. **8 tests** |
-| Web app | [`web/`](web) | Vite + @stellar/stellar-sdk + Varial (Freighter API). `web/api/` holds the two serverless functions that deploy a passkey wallet and submit a passkey payment, paying the fee from a testnet account |
+| Web app | [`web/`](web) | Vite + @stellar/stellar-sdk + Varial (Freighter API). `web/api/` holds the serverless functions: deploy a passkey wallet, submit a passkey payment (fee paid from a testnet account), and `attest`, where the demo operator co-signs a fare paid from a wallet |
 
 CI on every push: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, `stellar contract build`, web build.
 
@@ -172,17 +201,24 @@ Or simply use the live app: https://elevasset.vercel.app
 
 ## How to run the tests
 ```bash
-cargo test                                   # 62 tests: machine-credit 26, machine-loan 28, passkey-wallet 8
+cargo test                                   # 68 tests: machine-credit 32, machine-loan 28, passkey-wallet 8
 stellar contract build --package machine-credit
 ```
 
 ## Status
 - [x] `machine_credit` v2: operate + borrow, seizure and foreclosure, deployed on testnet, real demo
+- [x] `machine_credit` v2.1: fares co-signed by the fleet operator, no self-paid rides, operator and max reserve in offers
 - [x] Web app: Operate (pay, QR, passkey) and Borrow (my machines, credit limit, offers, loan, lend)
 - [x] Pay a ride with a passkey, no wallet app, no XLM
 - [x] Contracts kept alive on testnet until about 5 March 2027
 - [x] Verification script for judges (`npm run verify`)
+- [x] Demo video, real testnet actions in the app ([YouTube, 1:20](https://youtu.be/pdQk7Vlb5YM))
 - [ ] Platform fee (0.5 % of fares, 1 % at signing) in the contract
+- [ ] Automatic rent for rented robots: the business authorizes once, then the rent is paid every day on its own
+
+## Roadmap
+- **Finance the purchase of a new machine.** Today a machine borrows against the fares it has already earned. Next: the lender pays the **seller** directly, and the new machine is **pledged from day one**. The credit limit comes from the operator's commitment (the revenue it contracts for that machine) instead of past fares, and the first fares start repaying at once.
+- **Extra collateral, released as the machine proves its revenue.** A buyer with no machine history can add crypto or tokenized shares as extra collateral, valued by a price oracle (such as Reflector). As co-signed fares prove the machine's revenue, that extra collateral is released step by step, until the machine alone backs the loan.
 
 ## Built with AI assistance
 The code was written with the help of an AI coding assistant (Claude), reviewed and run by the author.
