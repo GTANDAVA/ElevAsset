@@ -6,7 +6,7 @@
 
 A robotaxi, a delivery robot or a cleaning robot earns money every day. ElevAsset lets its owner borrow against what it has **proven it earns on-chain**, and every fare repays the lender **in the same second the rider pays**. Miss payments, and the fares go to the lender first. Miss too many, and the machine belongs to the lender, and keeps working.
 
-**Live app: https://elevasset.vercel.app** (Stellar testnet) · **Contract:** [`CAOPI53V…ZJZEAK`](https://stellar.expert/explorer/testnet/contract/CAOPI53VBS6EWS3E2LKTMJQWT5R2RPP5BHFV7R3BGBTR2QTQ43ZJZEAK) · **68 tests** · Built for Stellar Hacks: Full Orbit (Dec 2026)
+**Live app: https://elevasset.vercel.app** (Stellar testnet) · **[Demo video (1:20)](https://youtu.be/pdQk7Vlb5YM)** · **Contract:** [`CAOPI53V…ZJZEAK`](https://stellar.expert/explorer/testnet/contract/CAOPI53VBS6EWS3E2LKTMJQWT5R2RPP5BHFV7R3BGBTR2QTQ43ZJZEAK) · **68 tests** · Built for Stellar Hacks: Full Orbit (Dec 2026)
 
 > **Trust model.** No admin key: nobody can upgrade, pause or drain the contract. The contract **never holds funds**: every fare is split into direct transfers from the rider to the maintenance reserve, the lender and the owner, and a loan goes straight from the lender to the owner. A lender's offer is backed by a token allowance, not a deposit.
 >
@@ -212,6 +212,7 @@ stellar contract build --package machine-credit
 - [x] Pay a ride with a passkey, no wallet app, no XLM
 - [x] Contracts kept alive on testnet until about 5 March 2027
 - [x] Verification script for judges (`npm run verify`)
+- [x] Demo video, real testnet actions in the app ([YouTube, 1:20](https://youtu.be/pdQk7Vlb5YM))
 - [ ] Platform fee (0.5 % of fares, 1 % at signing) in the contract
 - [ ] Automatic rent for rented robots: the business authorizes once, then the rent is paid every day on its own
 
