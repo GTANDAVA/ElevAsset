@@ -20,6 +20,15 @@ A robotaxi, a delivery robot or a cleaning robot earns money every day. ElevAsse
 | The contract splits the fare at once: **maintenance reserve → lender → owner**. | A lender publishes an **offer** (amount, repayment, period, grace, share, foreclosure threshold, **the operator it trusts**, max maintenance share). |
 | Every fare **co-signed by the fleet operator** is recorded: that is the machine's **credit history**. | The owner pledges the machine and accepts the offer: the USDC arrives at once. The fares repay it. |
 
+### Two revenue models, one contract
+
+| Machine | Who pays | What |
+|---|---|---|
+| Robotaxi | each **rider** | every ride |
+| Restaurant, housekeeping, reception, patrol robot | the **business that rents it** (restaurant, hotel, office, plant) | a daily (or nightly) rent, as in robot-as-a-service |
+
+Both go through the same `pay_ride` and the same split. For a rented robot, the co-signing operator is the **rental company**, which confirms the robot actually worked that day. A robot used by its own owner proves no revenue (the money only moves between the owner's pockets), so the contract refuses it and that robot cannot borrow. Reference rents on the site: $1,215 a month for a restaurant robot (about $40 a day), $499 a month for a housekeeping robot.
+
 ### How it works: one fare, one transaction
 
 ```
@@ -65,7 +74,7 @@ The state is **recomputed from the ledger clock on every call**: no keeper, no a
 **Borrow with your own machine (about 5 min, one testnet account, no USDC needed)**
 5. Install Varial (ex-Freighter), switch to **Testnet**, fund the account with Friendbot, and add the **USDC** asset (a trustline, so the loan can reach you).
 6. **My machines**: connect Varial and **register** a machine (a new machine has a credit limit of 0).
-7. Open its page with **Use a machine** and **pay it twice with a passkey** (0.30 USDC each, paid from the 1 test USDC the passkey wallet receives). Paying it from your own Varial account is refused: an owner cannot pay their own machine. Its credit limit becomes about 1.6 USDC.
+7. Open its page with **Use a machine** and **pay it twice with a passkey** (0.40 USDC each, the default price, paid from the 1 test USDC the passkey wallet receives). Paying it from your own Varial account is refused: an owner cannot pay their own machine. Its credit limit becomes about 2 USDC.
 8. Back on its machine page: **Borrow 0.5 USDC** from one of the open demo offers (valid until 5 March 2027). The USDC arrives at once.
 9. Wait one period plus the grace (15 min): the machine is **seized**, with no transaction. Two more periods: **foreclosed**, it belongs to the demo lender.
 
@@ -204,6 +213,7 @@ stellar contract build --package machine-credit
 - [x] Contracts kept alive on testnet until about 5 March 2027
 - [x] Verification script for judges (`npm run verify`)
 - [ ] Platform fee (0.5 % of fares, 1 % at signing) in the contract
+- [ ] Automatic rent for rented robots: the business authorizes once, then the rent is paid every day on its own
 
 ## Roadmap
 - **Finance the purchase of a new machine.** Today a machine borrows against the fares it has already earned. Next: the lender pays the **seller** directly, and the new machine is **pledged from day one**. The credit limit comes from the operator's commitment (the revenue it contracts for that machine) instead of past fares, and the first fares start repaying at once.

@@ -41,7 +41,7 @@ const ERRORS = {
   110: "The lender and the owner must be two different accounts.",
   111: "The machine was foreclosed: it belongs to the lender now.",
   112: "Not foreclosed yet.",
-  113: "You own this machine: a ride you pay yourself does not count. Pay from another account or with a passkey.",
+  113: "You own this machine: a payment you make yourself does not count. Pay from another account or with a passkey.",
   114: "This offer trusts another fleet operator than this machine's.",
   115: "This offer has expired.",
 };
@@ -49,6 +49,8 @@ const ERRORS = {
 const KIND = { robotaxi: "taxi", taxi: "taxi", patrol: "patrol", host: "host", home: "home", housekeeping: "home", waiter: "waiter" };
 const SYMBOL = { taxi: "robotaxi", patrol: "patrol", host: "host", home: "housekeeping", waiter: "waiter" };
 const kindOf = (m) => KIND[m?.kind] ?? "taxi";
+// "1 ride", "3 paid days": the unit of one payment for this kind of machine.
+const count = (m) => { const u = MACHINES[kindOf(m)].unit; return `${m.rides} ${u[m.rides === 1 ? 0 : 1]}`; };
 
 let me = null;      // connected address
 let current = null; // { id, m, loan, status, arrears, controller, limit } of the machine on screen
@@ -265,8 +267,8 @@ async function refresh() {
     } else {
       nums([
         ["Earned", `${usdc(m.earned)} <small>USDC</small>`],
-        ["Rides", `${m.rides}`],
-        ["Maintenance", `${m.reserve_bps / 100}% <small>of each fare</small>`],
+        ["Paid", count(m)],
+        ["Maintenance", `${m.reserve_bps / 100}% <small>of each payment</small>`],
         ["Credit limit", `${usdc(lim)} <small>USDC</small>`],
         ["Owner", control],
       ]);
@@ -392,7 +394,7 @@ async function showMine() {
     return `<a class="mini" href="#machine/${m.id}" style="--photo:url(${k.photo})" data-status="${st.key}">
       <span class="mini-photo"></span>
       <span><b>${k.name} #${m.id}</b><small class="pill">${st.label}</small></span>
-      <span><small>Earned</small>${usdc(m.earned)} USDC · ${m.rides} rides</span>
+      <span><small>Earned</small>${usdc(m.earned)} USDC · ${count(m)}</span>
       <span><small>${m.pledged ? "Pledged" : "Can borrow"}</small>${m.pledged ? "loan running" : `${usdc(lim ?? 0)} USDC`}</span>
     </a>`;
   }));
@@ -409,7 +411,7 @@ async function machinePanels() {
   $("settle-panel").hidden = !(c?.status === 4);
   $("credit-panel").hidden = !c || !!c.loan;
   if (!c || c.loan) return;
-  $("credit-line").innerHTML = `This ${MACHINES[kindOf(c.m)].one} earned <b>${usdc(c.m.earned)} USDC</b> in ${c.m.rides} rides. It can borrow up to <b>${usdc(c.limit)} USDC</b> now.`;
+  $("credit-line").innerHTML = `This ${MACHINES[kindOf(c.m)].one} earned <b>${usdc(c.m.earned)} USDC</b> in ${count(c.m)}. It can borrow up to <b>${usdc(c.limit)} USDC</b> now.`;
   $("credit-sub").textContent = mineNow ? "Pick an offer up to its credit limit. The USDC goes straight to you." : "Only its owner can pledge it. Connect the owner's account.";
   offersCache = (await liveOffers()).open;
   const fits = offersCache.filter((o) => o.token === USDC_SAC && o.lender !== c.m.owner
@@ -420,7 +422,7 @@ async function machinePanels() {
     : `<span class="subline">${BigInt(o.principal) > BigInt(c.limit) ? "Above its credit limit" : "Owner only"}</span>`)).join("");
   document.querySelectorAll("[data-accept]").forEach((b) => (b.onclick = async () => {
     const ok = await send("borrow", [u32(c.id), u32(Number(b.dataset.accept))], b);
-    if (ok !== null) log(`Borrowed. Your ${MACHINES[kindOf(c.m)].one} now repays the loan with its fares.`, "ok");
+    if (ok !== null) log(`Borrowed. Your ${MACHINES[kindOf(c.m)].one} now repays the loan with its ${kindOf(c.m) === "taxi" ? "fares" : "rent"}.`, "ok");
   }));
 }
 
@@ -532,7 +534,7 @@ function dress() {
   $("photo").style.setProperty("--at", m.at);
   const owner = page === "machine";
   $("live-title").textContent = owner ? `${m.name} #${machineId()}` : m.title;
-  $("live-sub").textContent = owner ? (current?.loan ? "Its fares repay the loan" : "Its work is its credit history") : m.sub;
+  $("live-sub").textContent = owner ? (current?.loan ? m.repays : "Its work is its credit history") : m.sub;
   $("pay-title").textContent = m.pay;
   $("pay").textContent = m.button;
 }
